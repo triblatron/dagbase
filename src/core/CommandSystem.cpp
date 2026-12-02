@@ -28,7 +28,8 @@ namespace dagbase
         }
         lua_getglobal(L, "cmdsys");
         auto cmdSys = static_cast<dagbase::CommandSystem*>(lua_touserdata(L, -1));
-        cmdSys->makeItSo(opcode, args, nullptr);
+        auto cmd = cmdSys->instantiateCommand(opcode);
+        cmdSys->makeItSo(opcode, cmd, args, nullptr);
         return 0;
     }
 
@@ -65,14 +66,25 @@ namespace dagbase
         return status;
     }
 
-    dagbase::Status CommandSystem::makeItSo(std::uint32_t opcode, const std::pmr::vector<dagbase::Variant> &args,
-        std::pmr::vector<dagbase::Variant> *results, CommandArray::Ident* ident)
+    Command * CommandSystem::instantiateCommand(std::uint32_t opcode)
+    {
+        if (auto it=_commands.find(opcode); it!=_commands.end())
+        {
+            return it->second;
+        }
+        else
+        {
+            return nullptr;
+        }
+    }
+
+    dagbase::Status CommandSystem::makeItSo(std::uint32_t opcode, Command* cmd, const std::pmr::vector<dagbase::Variant> &args,
+                                            std::pmr::vector<dagbase::Variant> *results, CommandArray::Ident* ident)
     {
         Status status{Status::STATUS_UNKNOWN};
 
         if (auto it=_commands.find(opcode); it!=_commands.end())
         {
-            auto cmd = it->second;
             log(opcode, args);
             if (cmd->isLongRunning())
             {
@@ -84,7 +96,6 @@ namespace dagbase
             }
             else
             {
-                cmd = cmd->clone();
                 status = cmd->makeItSo(args, results);
                 CommandStack emptyRedo;
                 _redoStack.swap(emptyRedo);

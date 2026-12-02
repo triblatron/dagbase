@@ -240,14 +240,14 @@ struct CommandSystemCase
         {
             case CMD_REGISTER:
             {
-                auto command = new TestCommand(canUndo, instant);
+                command = new TestCommand(canUndo, instant);
                 command->setSystem(sys);
                 actualStatus = sut.registerCommand(opcode, command);
                 break;
             }
             case CMD_EXECUTE:
             {
-                actualStatus = sut.makeItSo(0, {}, nullptr, &actualIdent);
+                actualStatus = sut.makeItSo(0, command, {}, nullptr, &actualIdent);
                 if (ident)
                 {
                     switch (identOp)
@@ -356,6 +356,7 @@ struct CommandSystemCase
         return CMD_UNKNOWN;
     }
 
+    TestCommand *command{nullptr};
     dagbase::Status status{dagbase::Status::STATUS_UNKNOWN};
     std::uint32_t opcode{0};
     Command cmd{CMD_UNKNOWN};
@@ -422,11 +423,12 @@ TEST_P(CommandSystem_testLog, testExpectedResult)
     auto args = std::get<1>(GetParam());
     auto log = std::get<2>(GetParam());
     dagbase::CommandSystem sut;
-    sut.registerCommand(opcode, new TestCommand(true, true));
+    auto cmd = new TestCommand(true, true);
+    sut.registerCommand(opcode, cmd);
     std::ostringstream oss;
     sut.setLog(&oss);
     std::pmr::vector<dagbase::Variant> results;
-    auto actualStatus = sut.makeItSo(opcode, args, &results);
+    auto actualStatus = sut.makeItSo(opcode, cmd, args, &results);
     ASSERT_EQ(dagbase::Status::STATUS_OK, actualStatus.status) << "Got " << dagbase::Status::statusCodeToString(actualStatus.status);
     auto actualLog = oss.str();
     EXPECT_EQ(log, actualLog);
@@ -454,7 +456,7 @@ TEST_P(CommandSystem_testRecordAndPlayback, testExpectedResult)
     std::ostringstream logStr;
     sut.setLog(&logStr);
     std::pmr::vector<dagbase::Variant> results;
-    auto actualStatus = sut.makeItSo(0, {}, &results);
+    auto actualStatus = sut.makeItSo(0, cmd, {}, &results);
     ASSERT_EQ(dagbase::Status::STATUS_OK, actualStatus.status);
 //    dagbase::Function func(lua.get(), "operation");
     std::istringstream playbackStr(logStr.str());

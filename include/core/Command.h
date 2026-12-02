@@ -48,11 +48,6 @@ namespace dagbase
         //! \note Typically delegates to the copy ctor.
         virtual Command * clone() const = 0;
 
-        virtual void configure(dagbase::ConfigurationElement& config)
-        {
-            // Do nothing by default.
-        }
-
         //! \return whether this Command supports undo, typically because it is free of side effects.
         //! \note If this returns false, the undo stack should be cleared prior to executing this Command.
         bool isUndoable() const
@@ -87,6 +82,11 @@ namespace dagbase
         bool isLongRunning() const
         {
             return isFlagSet(CMD_LONG_RUNNING_BIT);
+        }
+
+        virtual void configure(dagbase::ConfigurationElement& config)
+        {
+            // Do nothing by default.
         }
 
         virtual dagbase::Status step()

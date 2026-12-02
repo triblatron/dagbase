@@ -34,7 +34,9 @@ namespace dagbase
 
         dagbase::Status registerCommand(std::uint32_t opcode, dagbase::Command* command);
 
-        dagbase::Status makeItSo(std::uint32_t opcode, const std::pmr::vector<dagbase::Variant>& args, std::pmr::vector<dagbase::Variant>* results, CommandArray::Ident* ident=nullptr);
+        Command* instantiateCommand(std::uint32_t opcode);
+
+        dagbase::Status makeItSo(std::uint32_t opcode, Command* cmd, const std::pmr::vector<dagbase::Variant>& args, std::pmr::vector<dagbase::Variant>* results, CommandArray::Ident* ident=nullptr);
 
         dagbase::Status step();
 
