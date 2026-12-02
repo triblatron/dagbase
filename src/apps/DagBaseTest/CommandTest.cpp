@@ -247,6 +247,8 @@ struct CommandSystemCase
             }
             case CMD_EXECUTE:
             {
+                command = dynamic_cast<TestCommand*>(sut.instantiateCommand(opcode));
+                ASSERT_NE(nullptr, command);
                 actualStatus = sut.makeItSo(0, command, {}, nullptr, &actualIdent);
                 if (ident)
                 {
@@ -456,6 +458,8 @@ TEST_P(CommandSystem_testRecordAndPlayback, testExpectedResult)
     std::ostringstream logStr;
     sut.setLog(&logStr);
     std::pmr::vector<dagbase::Variant> results;
+    cmd = dynamic_cast<TestCommand*>(sut.instantiateCommand(0));
+    ASSERT_NE(nullptr, cmd);
     auto actualStatus = sut.makeItSo(0, cmd, {}, &results);
     ASSERT_EQ(dagbase::Status::STATUS_OK, actualStatus.status);
 //    dagbase::Function func(lua.get(), "operation");

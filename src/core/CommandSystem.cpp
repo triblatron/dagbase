@@ -70,7 +70,7 @@ namespace dagbase
     {
         if (auto it=_commands.find(opcode); it!=_commands.end())
         {
-            return it->second;
+            return it->second->clone();
         }
         else
         {
