@@ -108,9 +108,9 @@ namespace dagbase
         {
             _value = other.operator std::shared_ptr<std::string>();
         }
-        else if (other.type() == TYPE_VECTOR && other.operator std::vector<Value>*())
+        else if (other.type() == TYPE_VECTOR && other.operator std::shared_ptr<std::vector<Value>>())
         {
-            _value = new std::vector<Value>(*other.operator std::vector<Value>*());
+            _value = other.operator std::shared_ptr<std::vector<Value>>();
         }
         else
         {
@@ -127,11 +127,6 @@ namespace dagbase
     Value::~Value()
     {
 //        std::cerr << "Value::~Value()" << this << std::endl;
-        if (type() == TYPE_VECTOR)
-        {
-            delete this->operator std::vector<Value>*();
-            *this = (std::vector<Value>*)nullptr;
-        }
     }
 
     void Value::configure(dagbase::ConfigurationElement &config, bool fromType)
@@ -191,14 +186,10 @@ namespace dagbase
     {
         if (this != &value)
         {
-            if (type() == TYPE_VECTOR)
-            {
-                delete this->operator std::vector<Value>*();
-            }
             _value = value._value;
             if (type() == TYPE_VECTOR)
             {
-                _value = new std::vector<Value>(*this->operator std::vector<Value>*());
+                _value = new std::vector<Value>(*this->operator std::shared_ptr<std::vector<Value>>());
             }
         }
 
@@ -583,7 +574,7 @@ namespace dagbase
                 break;
             case TYPE_VECTOR:
             {
-                const auto & vec = this->operator std::vector<Value>*();
+                const auto & vec = this->operator std::shared_ptr<std::vector<Value>>();
                 std::size_t size{0};
                 if (vec)
                     size = vec->size();

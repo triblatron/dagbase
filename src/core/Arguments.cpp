@@ -66,7 +66,7 @@ namespace dagbase
                 appendTemplate<void*>(value);
                 break;
             case Value::TYPE_VECTOR:
-                appendTemplate<std::vector<Value>*>(value);
+                appendTemplate<std::shared_ptr<std::vector<Value>>>(value);
                 break;
             case Value::TYPE_ENUM:
                 appendTemplate<EnumValue>(value);

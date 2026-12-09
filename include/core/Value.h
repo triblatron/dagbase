@@ -29,7 +29,7 @@ namespace dagbase
     {
     public:
         //! Typedef to improve readability when referencing the type of the variant.
-        typedef std::variant<std::uint8_t, std::int8_t, std::uint16_t, std::int16_t, std::uint32_t, std::int32_t, std::uint64_t, std::int64_t, float, double, std::shared_ptr<std::string>, bool, Vec2, void*, std::vector<Value >*, EnumValue, Port*> ValueType;
+        typedef std::variant<std::uint8_t, std::int8_t, std::uint16_t, std::int16_t, std::uint32_t, std::int32_t, std::uint64_t, std::int64_t, float, double, std::shared_ptr<std::string>, bool, Vec2, void*, std::shared_ptr<std::vector<Value>>, EnumValue, Port*> ValueType;
         //static_assert(std::is_standard_layout_v<std::variant<int, float>>);
         //static_assert(std::is_standard_layout_v<Vec2>);
         //static_assert(std::is_standard_layout_v<EnumValue>);
@@ -120,7 +120,7 @@ namespace dagbase
             std::is_convertible_v<T, double> ||
             std::is_convertible_v<T, Vec2> ||
             std::is_convertible_v<T, void*> ||
-            std::is_convertible_v<T, std::vector<Value>*> ||
+            std::is_convertible_v<T, std::shared_ptr<std::vector<Value>>> ||
             std::is_convertible_v<T, EnumValue>>;
 
         //! Perfect forwarding ctor for supported types.
@@ -207,7 +207,7 @@ namespace dagbase
             // If we are currently a vector, append the value.
             if (_value.index()==TYPE_VECTOR)
             {
-                std::get<std::vector<Value>*>(_value)->push_back(Value(v));
+                std::get<std::shared_ptr<std::vector<Value>>>(_value)->push_back(Value(v));
             }
             else
             // If we are currently a scalar, convert to a vector with the original scalar and the new value.
@@ -243,8 +243,8 @@ namespace dagbase
             }
             if (type() == TYPE_VECTOR && other.type() == TYPE_VECTOR)
             {
-                auto op1 = this->operator std::vector<Value>*();
-                auto op2 = other.operator std::vector<Value>*();
+                auto op1 = this->operator std::shared_ptr<std::vector<Value>>();
+                auto op2 = other.operator std::shared_ptr<std::vector<Value>>();
 
                 return op1 && op2 && *op1 == *op2;
             }
