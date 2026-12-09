@@ -6,13 +6,15 @@
 
 #include "config/DagBaseExport.h"
 
+#include <cstdint>
+
 namespace dagbase
 {
     //! The direction of a port.
     class DAGBASE_API PortDirection
     {
     public:
-        enum Direction
+        enum Direction : std::uint32_t
         {
             //! Initial or invalid port direction.
             DIR_UNKNOWN,
