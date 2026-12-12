@@ -8,6 +8,8 @@
 
 namespace dagbase
 {
+    class Verification;
+
     //! A base class for commands using the Command pattern
     //! This is effectively a kind of node but does not inherit Node
     //! An implementation must be default-constructible for a
@@ -89,6 +91,16 @@ namespace dagbase
             // Do nothing by default.
         }
 
+        void setVerification(Verification* verification)
+        {
+            _verification = verification;
+        }
+
+        Verification* verification()
+        {
+            return _verification;
+        }
+
         virtual dagbase::Status step()
         {
             // Do nothing by default
@@ -115,6 +127,7 @@ namespace dagbase
             setFlag(CMD_COMPLETE);
         }
     private:
+        Verification* _verification{nullptr};
         Flags _flags{CMD_UNDOABLE_BIT};
     };
 }

@@ -118,6 +118,7 @@ SET( ALL_PUBLIC_HEADERS
         include/core/Command.h
         include/util/SlotArray.h
         include/core/Arguments.h
+        include/core/Verification.h
 )
 
 SET( DEP_ROOT CACHE PATH "Dependency root" )
