@@ -212,7 +212,11 @@ namespace dagbase
             else
             // If we are currently a scalar, convert to a vector with the original scalar and the new value.
             {
-                _value = new std::vector<Value> {*this,Value(v)};
+                Value oldValue = *this;
+                auto vec = std::make_shared<std::vector<Value>>();//,Value(v)});
+                vec->push_back(oldValue);
+                vec->push_back(Value(v));
+                _value = vec;
             }
         }
 

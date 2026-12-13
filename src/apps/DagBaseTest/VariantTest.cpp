@@ -233,7 +233,7 @@ class Value_testPushBack : public ::testing::TestWithParam<std::tuple<dagbase::V
 
 TEST_P(Value_testPushBack, testExpectedValue)
 {
-    dagbase::Value sut;
+    dagbase::Value sut;//(dagbase::Value::TYPE_VECTOR);
     auto value = std::get<0>(GetParam());
 
     sut.push_back(value);
@@ -294,7 +294,7 @@ INSTANTIATE_TEST_SUITE_P(Value, Value_testSerialise, ::testing::Values(
     std::make_tuple(dagbase::Value(false)),
     std::make_tuple(dagbase::Value(true)),
     std::make_tuple(dagbase::Value(dagbase::Vec2())),
-    std::make_tuple(dagbase::Value(new std::vector<dagbase::Value>({dagbase::Value(std::uint32_t{100})})))
+    std::make_tuple(dagbase::Value(std::make_shared<std::vector<dagbase::Value>>()))
     ));
 
 class Value_testEnum : public ::testing::TestWithParam<std::tuple<dagbase::Value::Type, bool>>

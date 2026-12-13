@@ -80,7 +80,7 @@ namespace dagbase
                 _value = (void*)nullptr;
                 break;
             case TYPE_VECTOR:
-                _value = new std::vector<Value>();
+                _value = std::make_shared<std::vector<Value>>();
 
                 break;
             case TYPE_ENUM:
@@ -712,7 +712,7 @@ namespace dagbase
             {
                 std::uint32_t size{};
                 str.readUInt32(&size);
-                (*this) = new std::vector<Value>();
+                (*this) = std::make_shared<std::vector<Value>>();
                 for (std::size_t i=0; i<size; ++i)
                 {
                     Value v;
