@@ -83,7 +83,7 @@ namespace dagbase
     {
         Status status{Status::STATUS_UNKNOWN};
 
-        if (auto it=_commands.find(opcode); it!=_commands.end())
+        if (const auto it=_commands.find(opcode); it!=_commands.end())
         {
             log(opcode, args);
             if (cmd->isLongRunning())
