@@ -228,6 +228,14 @@ namespace dagbase
                 }
         }
 
+        template<typename Enum>
+        static void readConfigEnum(ConfigurationElement& config, const char* name, Enum* value)
+        {
+            if (value)
+                if (auto element=config.findElement(name); element)
+                    *value = static_cast<Enum>(element->asInteger());
+        }
+
         static bool readConfig(ConfigurationElement& config, const char* name, Function** value);
 
         template<typename Obj>

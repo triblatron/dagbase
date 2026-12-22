@@ -111,7 +111,9 @@ namespace dagbase
         virtual dagbase::Status undo() = 0;
 
         //! Provides default implementation that just calls makeItSo().
-        virtual dagbase::Status redo(std::pmr::vector<dagbase::Variant>* results) = 0;
+        virtual dagbase::Status redo(std::ostream& logStr, dagbase::Lua& lua) = 0;
+
+        virtual void log(std::ostream& logStr) = 0;
 
         virtual dagbase::Variant find(std::string_view path) const
         {

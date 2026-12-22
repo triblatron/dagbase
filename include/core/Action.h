@@ -24,6 +24,6 @@ namespace dagbase
 
         virtual ~Action() = default;
 
-        virtual Status makeItSo(const std::pmr::vector<dagbase::Variant>& args, std::pmr::vector<dagbase::Variant>* results) = 0;
+        virtual Status makeItSo(std::ostream& logStr, dagbase::Lua& lua) = 0;
     };
 }

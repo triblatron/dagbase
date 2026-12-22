@@ -37,7 +37,7 @@ namespace dagbase
         using CommandMap = dagbase::VectorMap<std::uint32_t, Command*>;
         using CommandStack = std::stack<Command*>;
         using CommandArray = SlotArray<Command>;
-        using DispatchFunc = void(*)(std::uint32_t, dagbase::Lua&);
+        using DispatchFunc = void(*)(CommandSystem&, std::uint32_t, dagbase::Lua& lua);
     public:
         CommandSystem();
 
@@ -53,7 +53,7 @@ namespace dagbase
 
         Command* instantiateCommand(std::uint32_t opcode);
 
-        dagbase::Status makeItSo(std::uint32_t opcode, Command* cmd, const std::pmr::vector<dagbase::Variant>& args, std::pmr::vector<dagbase::Variant>* results, CommandArray::Ident* ident=nullptr);
+        dagbase::Status makeItSo(std::uint32_t opcode, Command* cmd, CommandArray::Ident* ident=nullptr);
 
         dagbase::Status step();
 
@@ -82,7 +82,7 @@ namespace dagbase
 
         dagbase::Variant find(std::string_view) const;
     private:
-        dagbase::Status log(std::uint32_t opcode, const std::pmr::vector<dagbase::Variant>& args);
+        dagbase::Status log(std::uint32_t opcode, Command* command);
         CommandMap _commands;
         CommandStack _undoStack;
         CommandStack _redoStack;

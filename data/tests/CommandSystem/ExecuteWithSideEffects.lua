@@ -4,7 +4,7 @@ root=
 	{
 		{
 			cmd="CMD_REGISTER",
-			opcode=0,
+			opcode="CMD_INCREMENT",
 			canUndo=false,
 			instant=true,
 			status=
@@ -14,7 +14,7 @@ root=
 		},
 		{
 			cmd="CMD_EXECUTE",
-			opcode=0,
+			opcode="CMD_INCREMENT",
 			status=
 			{
 				statusCode="STATUS_OK",

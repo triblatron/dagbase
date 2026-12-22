@@ -73,7 +73,7 @@ public:
         CMD_SERIALISE
     };
 public:
-    explicit TestCommand(bool canUndo=true, bool instant=true)
+    explicit TestCommand(Command opcode, bool canUndo=true, bool instant=true)
         :
     _instant(instant)
     {
@@ -82,6 +82,7 @@ public:
 
         if (!instant)
             setFlag(CMD_LONG_RUNNING_BIT);
+        cmd = opcode;
     }
 
     TestCommand(const TestCommand& other)
@@ -114,7 +115,7 @@ public:
         }
     }
 
-    dagbase::Status makeItSo(const std::pmr::vector<dagbase::Variant>& args, std::pmr::vector<dagbase::Variant>* results) override
+    dagbase::Status makeItSo(std::ostream& logStr, dagbase::Lua& lua) override
     {
         dagbase::Status status;
 
@@ -123,10 +124,19 @@ public:
         switch (cmd)
         {
             case CMD_INCREMENT:
+                if (_sys)
+                {
+                    _sys->increment();
+                }
                 ++value;
                 markComplete();
                 break;
             case CMD_DECREMENT:
+                if (_sys)
+                {
+                    _sys->decrement();
+                }
+
                 --value;
                 markComplete();
                 break;
@@ -137,10 +147,6 @@ public:
             default:
                 return dagbase::Status{dagbase::Status::STATUS_UNKNOWN};
         }
-        if (_sys)
-        {
-            _sys->increment();
-        }
 
         if (_instant || numCalls == 2)
         {
@@ -149,6 +155,36 @@ public:
         }
 
         return status;
+    }
+
+    void log(std::ostream& logStr) override
+    {
+        switch (cmd)
+        {
+            case CMD_INCREMENT:
+                // No arguments
+                break;
+            case CMD_DECREMENT:
+                // No arguments
+                break;
+            default:
+                FAIL() << "Logging not implemented for " << commandToString(cmd);
+        }
+        // if (!args.empty())
+        // {
+        //     (*_logStr) << ',';
+        //     for (std::size_t i = 0; i < args.size(); ++i)
+        //     {
+        //         if (args[i].index() == dagbase::Variant::TYPE_STRING)
+        //             (*_logStr) << '\"';
+        //         (*_logStr) << args[i].toString();
+        //         if (args[i].index() == dagbase::Variant::TYPE_STRING)
+        //             (*_logStr) << '\"';
+        //         if (i<args.size()-1)
+        //             (*_logStr) << ',';
+        //     }
+        // }
+
     }
 
     void reset() override
@@ -200,9 +236,9 @@ public:
         return dagbase::Status{dagbase::Status::STATUS_OK};
     }
 
-    dagbase::Status redo(std::pmr::vector<dagbase::Variant>* results) override
+    dagbase::Status redo(std::ostream& logStr, dagbase::Lua& lua) override
     {
-        return makeItSo({}, results);
+        return makeItSo(logStr, lua);
     }
 
     [[nodiscard]]TestCommand* clone() const override
@@ -210,10 +246,7 @@ public:
         return new TestCommand(*this);
     }
 
-    static void dispatch(std::uint32_t opcode, dagbase::Lua& lua)
-    {
-        // Do nothing.
-    }
+    static void dispatch(dagbase::CommandSystem& cmdSys, std::uint32_t opcode, dagbase::Lua& lua);
 
     static const char* commandToString(Command value)
     {
@@ -250,6 +283,31 @@ public:
     dagbase::PortDirection::Direction dir{dagbase::PortDirection::DIR_UNKNOWN};
 };
 
+dagbase::Status increment(dagbase::CommandSystem& cmdSys)
+{
+    auto cmd = static_cast<TestCommand*>(cmdSys.instantiateCommand(TestCommand::CMD_INCREMENT));
+
+    if (cmd)
+    {
+        return cmdSys.makeItSo(TestCommand::CMD_INCREMENT, cmd);
+    }
+
+    return dagbase::Status{dagbase::Status::STATUS_UNKNOWN_OPCODE};
+}
+
+void TestCommand::dispatch(dagbase::CommandSystem& cmdSys, std::uint32_t opcode, dagbase::Lua& lua)
+{
+    switch (opcode)
+    {
+        case CMD_INCREMENT:
+        {
+            increment(cmdSys);
+
+            break;
+        }
+    }
+}
+
 struct CommandSystemCase
 {
     enum Command : std::uint32_t
@@ -267,7 +325,7 @@ struct CommandSystemCase
     void configure(dagbase::ConfigurationElement& config)
     {
         dagbase::ConfigurationElement::readConfig<Command>(config, "cmd", &parseCommand, &cmd);
-        dagbase::ConfigurationElement::readConfig(config, "opcode", &opcode);
+        dagbase::ConfigurationElement::readConfig<TestCommand::Command>(config, "opcode", &TestCommand::parseCommand, &opcode);
         dagbase::ConfigurationElement::readConfig(config, "canUndo", &canUndo);
         dagbase::ConfigurationElement::readConfig(config, "instant", &instant);
         dagbase::ConfigurationElement::readConfig(config, "status", &status);
@@ -283,8 +341,9 @@ struct CommandSystemCase
         {
             case CMD_REGISTER:
             {
-                command = new TestCommand(canUndo, instant);
+                command = new TestCommand(opcode, canUndo, instant);
                 command->setSystem(sys);
+                command->cmd = opcode;
                 actualStatus = sut.registerCommand(opcode, command);
                 break;
             }
@@ -292,7 +351,7 @@ struct CommandSystemCase
             {
                 command = dynamic_cast<TestCommand*>(sut.instantiateCommand(opcode));
                 ASSERT_NE(nullptr, command);
-                actualStatus = sut.makeItSo(0, command, {}, nullptr, &actualIdent);
+                actualStatus = sut.makeItSo(opcode, command, &actualIdent);
                 if (ident)
                 {
                     switch (identOp)
@@ -307,7 +366,7 @@ struct CommandSystemCase
                             // NOP
                             break;
                         default:
-                            FAIL() << "Unsupported identOp "  << dagbase::ConfigurationElement::relOpToString(identOp);
+                            FAIL() << "Unsupported identOp " << dagbase::ConfigurationElement::relOpToString(identOp);
                             break;
                     }
                     *ident = actualIdent;
@@ -340,6 +399,7 @@ struct CommandSystemCase
                     *recordStr = new std::ostringstream();
                     sut.setLog(*recordStr);
                 }
+                actualStatus.status = dagbase::Status::STATUS_OK;
                 break;
             }
             case CMD_PLAYBACK:
@@ -358,7 +418,7 @@ struct CommandSystemCase
                 FAIL() << "Unhandled command " << commandToString(cmd);
                 break;
         }
-        EXPECT_EQ(status, actualStatus);
+        EXPECT_EQ(status, actualStatus) << "Expected status " << status << ", got " << actualStatus << " for command " << commandToString(cmd);
         auto actualCommand = sut.command(actualIdent);
 
         if (actualCommand)
@@ -402,8 +462,8 @@ struct CommandSystemCase
     }
 
     TestCommand *command{nullptr};
-    dagbase::Status status{dagbase::Status::STATUS_UNKNOWN};
-    std::uint32_t opcode{0};
+    dagbase::Status status{dagbase::Status::STATUS_OK};
+    TestCommand::Command opcode{TestCommand::CMD_UNKNOWN};
     Command cmd{CMD_UNKNOWN};
     bool canUndo{true};
     bool instant{true};
@@ -443,6 +503,7 @@ TEST_P(CommandSystem_testScripted, testExpectedResult)
     dagbase::Lua lua;
     auto config = dagbase::ConfigurationElement::fromFile(lua, configFilename);
     ASSERT_NE(nullptr, config);
+    _sut.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SERIALISE, &TestCommand::dispatch);
     configure(*config);
     makeItSo();
 }
@@ -457,7 +518,7 @@ INSTANTIATE_TEST_SUITE_P(CommandSystem, CommandSystem_testScripted, ::testing::V
     std::make_tuple("data/tests/CommandSystem/RecordAndPlayback.lua")
     ));
 
-class CommandSystem_testLog : public ::testing::TestWithParam<std::tuple<std::uint32_t, std::pmr::vector<dagbase::Variant>, const char*>>
+class CommandSystem_testLog : public ::testing::TestWithParam<std::tuple<TestCommand::Command, const char*>>
 {
 
 };
@@ -465,22 +526,22 @@ class CommandSystem_testLog : public ::testing::TestWithParam<std::tuple<std::ui
 TEST_P(CommandSystem_testLog, testExpectedResult)
 {
     auto opcode = std::get<0>(GetParam());
-    auto args = std::get<1>(GetParam());
-    auto log = std::get<2>(GetParam());
+    auto log = std::get<1>(GetParam());
     dagbase::CommandSystem sut;
-    auto cmd = new TestCommand(true, true);
+    auto cmd = new TestCommand(opcode, true, true);
+    cmd->cmd = opcode;
     sut.registerCommand(opcode, cmd);
     std::ostringstream oss;
     sut.setLog(&oss);
     std::pmr::vector<dagbase::Variant> results;
-    auto actualStatus = sut.makeItSo(opcode, cmd, args, &results);
+    auto actualStatus = sut.makeItSo(opcode, cmd);
     ASSERT_EQ(dagbase::Status::STATUS_OK, actualStatus.status) << "Got " << dagbase::Status::statusCodeToString(actualStatus.status);
     auto actualLog = oss.str();
     EXPECT_EQ(log, actualLog);
 }
 
 INSTANTIATE_TEST_CASE_P(CommandSystem, CommandSystem_testLog, ::testing::Values(
-    std::make_tuple(std::uint32_t{0}, std::pmr::vector<dagbase::Variant>{dagbase::Variant("GroupTyped"), dagbase::Variant("group1")}, "op(0,\"GroupTyped\",\"group1\")\n")
+    std::make_tuple(TestCommand::CMD_INCREMENT, "op(1)\n")
     ));
 
 class CommandSystem_testRecordAndPlayback : public ::testing::TestWithParam<std::tuple<const char*, dagbase::Variant, double, dagbase::ConfigurationElement::RelOp>>
@@ -496,14 +557,15 @@ TEST_P(CommandSystem_testRecordAndPlayback, testExpectedResult)
     auto tolerance = std::get<2>(GetParam());
     auto op = std::get<3>(GetParam());
     dagbase::CommandSystem sut;
-    auto cmd = new TestCommand(true, true);
-    sut.registerCommand(0, cmd);
+    auto cmd = new TestCommand(TestCommand::CMD_INCREMENT, true, true);
+    cmd->cmd = TestCommand::CMD_INCREMENT;
+    sut.registerCommand(TestCommand::CMD_INCREMENT, cmd);
     std::ostringstream logStr;
     sut.setLog(&logStr);
     std::pmr::vector<dagbase::Variant> results;
-    cmd = dynamic_cast<TestCommand*>(sut.instantiateCommand(0));
+    cmd = dynamic_cast<TestCommand*>(sut.instantiateCommand(TestCommand::CMD_INCREMENT));
     ASSERT_NE(nullptr, cmd);
-    auto actualStatus = sut.makeItSo(0, cmd, {}, &results);
+    auto actualStatus = sut.makeItSo(TestCommand::CMD_INCREMENT, cmd);
     ASSERT_EQ(dagbase::Status::STATUS_OK, actualStatus.status);
 //    dagbase::Function func(lua.get(), "operation");
     std::istringstream playbackStr(logStr.str());
@@ -521,27 +583,15 @@ class CommandSystem_testPlaybackLogFile : public ::testing::TestWithParam<std::t
 
 };
 
-dagbase::Status increment(dagbase::CommandSystem& cmdSys)
-{
-    auto cmd = static_cast<TestCommand*>(cmdSys.instantiateCommand(0));
-    if (cmd)
-    {
-        cmd->cmd = TestCommand::CMD_INCREMENT;
-        return cmdSys.makeItSo(0, cmd, {}, nullptr);
-    }
-
-    return dagbase::Status{dagbase::Status::STATUS_INTERNAL_ERROR};
-}
-
 dagbase::Status testSerialise(dagbase::CommandSystem& cmdSys, const std::string& filename, dagbase::PortDirection::Direction dir)
 {
-    auto cmd = static_cast<TestCommand*>(cmdSys.instantiateCommand(0));
+    auto cmd = static_cast<TestCommand*>(cmdSys.instantiateCommand(TestCommand::CMD_SERIALISE));
     if (cmd)
     {
         cmd->filename = filename;
         cmd->dir = dir;
         cmd->cmd = TestCommand::CMD_SERIALISE;
-        auto status = cmdSys.makeItSo(0, cmd, {}, nullptr);
+        auto status = cmdSys.makeItSo(cmd->cmd, cmd, nullptr);
         cmd->verify();
         return status;
     }
@@ -608,7 +658,8 @@ TEST_P(CommandSystem_testPlaybackLogFile, testExpectedResult)
     auto filename = std::get<0>(GetParam());
     auto status = std::get<1>(GetParam());
     dagbase::CommandSystem sut;
-    sut.registerCommand(0, new TestCommand(true, true));
+    sut.registerCommand(TestCommand::CMD_INCREMENT, new TestCommand(TestCommand::CMD_INCREMENT, true, true));
+    sut.registerCommand(TestCommand::CMD_SERIALISE, new TestCommand(TestCommand::CMD_SERIALISE, true, true));
     sut.registerOperation("test", &testOp);
     std::ifstream str(filename);
     ASSERT_TRUE(str);

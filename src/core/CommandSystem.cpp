@@ -18,18 +18,23 @@ namespace dagbase
             return -1;
         }
         std::uint32_t opcode = lua_tointeger(L,1);
-        dagbase::Lua lua(L,false);
+        Lua lua(L,false);
         std::pmr::vector<dagbase::Variant> args;
         for (int i=2; i<=lua_gettop(L); ++i)
         {
-            dagbase::Variant arg;
+            Variant arg;
             arg.fromLua(lua, i);
             args.emplace_back(arg);
         }
         lua_getglobal(L, "cmdsys");
-        auto cmdSys = static_cast<dagbase::CommandSystem*>(lua_touserdata(L, -1));
-        auto cmd = cmdSys->instantiateCommand(opcode);
-        cmdSys->makeItSo(opcode, cmd, args, nullptr);
+        auto cmdSys = static_cast<CommandSystem*>(lua_touserdata(L, -1));
+        auto dispatch = cmdSys->lookupDispatch(opcode);
+        if (dispatch)
+        {
+            (*dispatch)(*cmdSys, opcode, lua);
+        }
+        // auto cmd = cmdSys->instantiateCommand(opcode);
+        // cmdSys->makeItSo(opcode, cmd, args, nullptr);
         return 0;
     }
 
@@ -130,14 +135,13 @@ namespace dagbase
         }
     }
 
-    dagbase::Status CommandSystem::makeItSo(std::uint32_t opcode, Command* cmd, const std::pmr::vector<dagbase::Variant> &args,
-                                            std::pmr::vector<dagbase::Variant> *results, CommandArray::Ident* ident)
+    dagbase::Status CommandSystem::makeItSo(std::uint32_t opcode, Command* cmd, CommandArray::Ident* ident)
     {
         Status status{Status::STATUS_UNKNOWN};
 
         if (const auto it=_commands.find(opcode); it!=_commands.end())
         {
-            log(opcode, args);
+            log(opcode, cmd);
             if (cmd->isLongRunning())
             {
                 auto item = _inFlightCommands.alloc(cmd);
@@ -148,7 +152,7 @@ namespace dagbase
             }
             else
             {
-                status = cmd->makeItSo(args, results);
+                status = cmd->makeItSo(*_logStr, _lua);
                 CommandStack emptyRedo;
                 _redoStack.swap(emptyRedo);
                 if (cmd->isUndoable())
@@ -210,7 +214,7 @@ namespace dagbase
         if (!_redoStack.empty())
         {
             auto cmd = _redoStack.top();
-            status = cmd->redo(results);
+            status = cmd->redo(*_logStr, _lua);
             _redoStack.pop();
             _undoStack.push(cmd);
         }
@@ -222,26 +226,13 @@ namespace dagbase
         return status;
     }
 
-    dagbase::Status CommandSystem::log(std::uint32_t opcode, const std::pmr::vector<dagbase::Variant> &args)
+    dagbase::Status CommandSystem::log(std::uint32_t opcode, Command* command)
     {
-        if (_logStr && (*_logStr))
+        if (command && _logStr && (*_logStr))
         {
             (*_logStr) << "op(";
             (*_logStr) << opcode;
-            if (!args.empty())
-            {
-                (*_logStr) << ',';
-                for (std::size_t i = 0; i < args.size(); ++i)
-                {
-                    if (args[i].index() == dagbase::Variant::TYPE_STRING)
-                        (*_logStr) << '\"';
-                    (*_logStr) << args[i].toString();
-                    if (args[i].index() == dagbase::Variant::TYPE_STRING)
-                        (*_logStr) << '\"';
-                    if (i<args.size()-1)
-                        (*_logStr) << ',';
-                }
-            }
+            command->log(*_logStr);
             (*_logStr) << ")\n";
             _logStr->flush();
         }

@@ -1,1 +1,2 @@
-op(0,1,2,3)
+test(1)
+test(3,"scratch/test.txt", "DIR_IN")
