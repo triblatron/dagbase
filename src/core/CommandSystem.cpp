@@ -139,9 +139,11 @@ namespace dagbase
     {
         Status status{Status::STATUS_UNKNOWN};
 
+        if (!_logStr)
+            return Status{Status::STATUS_INTERNAL_ERROR};
+
         if (const auto it=_commands.find(opcode); it!=_commands.end())
         {
-            log(opcode, cmd);
             if (cmd->isLongRunning())
             {
                 auto item = _inFlightCommands.alloc(cmd);
@@ -152,7 +154,9 @@ namespace dagbase
             }
             else
             {
-                status = cmd->makeItSo(*_logStr, _lua);
+                beginLog(opcode);
+                status = cmd->makeItSo(*_logStr);
+                endLog();
                 CommandStack emptyRedo;
                 _redoStack.swap(emptyRedo);
                 if (cmd->isUndoable())
@@ -214,7 +218,7 @@ namespace dagbase
         if (!_redoStack.empty())
         {
             auto cmd = _redoStack.top();
-            status = cmd->redo(*_logStr, _lua);
+            status = cmd->redo(*_logStr);
             _redoStack.pop();
             _undoStack.push(cmd);
         }
@@ -224,19 +228,6 @@ namespace dagbase
         }
 
         return status;
-    }
-
-    dagbase::Status CommandSystem::log(std::uint32_t opcode, Command* command)
-    {
-        if (command && _logStr && (*_logStr))
-        {
-            (*_logStr) << "op(";
-            (*_logStr) << opcode;
-            command->log(*_logStr);
-            (*_logStr) << ")\n";
-            _logStr->flush();
-        }
-        return dagbase::Status{Status::STATUS_OK};
     }
 
     dagbase::Status CommandSystem::playback(std::istream& logStr)
@@ -281,5 +272,15 @@ namespace dagbase
 
 
         return {};
+    }
+
+    void CommandSystem::beginLog(std::uint32_t opcode)
+    {
+        (*_logStr) << "op(" << opcode;
+    }
+
+    void CommandSystem::endLog()
+    {
+        (*_logStr) << ")\n" << std::flush;
     }
 }

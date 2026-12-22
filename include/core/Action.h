@@ -24,6 +24,6 @@ namespace dagbase
 
         virtual ~Action() = default;
 
-        virtual Status makeItSo(std::ostream& logStr, dagbase::Lua& lua) = 0;
+        virtual Status makeItSo(std::ostream& logStr) = 0;
     };
 }

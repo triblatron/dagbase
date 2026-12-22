@@ -82,7 +82,8 @@ namespace dagbase
 
         dagbase::Variant find(std::string_view) const;
     private:
-        dagbase::Status log(std::uint32_t opcode, Command* command);
+        void beginLog(std::uint32_t opcode);
+        void endLog();
         CommandMap _commands;
         CommandStack _undoStack;
         CommandStack _redoStack;

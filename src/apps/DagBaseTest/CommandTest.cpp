@@ -115,7 +115,7 @@ public:
         }
     }
 
-    dagbase::Status makeItSo(std::ostream& logStr, dagbase::Lua& lua) override
+    dagbase::Status makeItSo(std::ostream& logStr) override
     {
         dagbase::Status status;
 
@@ -155,36 +155,6 @@ public:
         }
 
         return status;
-    }
-
-    void log(std::ostream& logStr) override
-    {
-        switch (cmd)
-        {
-            case CMD_INCREMENT:
-                // No arguments
-                break;
-            case CMD_DECREMENT:
-                // No arguments
-                break;
-            default:
-                FAIL() << "Logging not implemented for " << commandToString(cmd);
-        }
-        // if (!args.empty())
-        // {
-        //     (*_logStr) << ',';
-        //     for (std::size_t i = 0; i < args.size(); ++i)
-        //     {
-        //         if (args[i].index() == dagbase::Variant::TYPE_STRING)
-        //             (*_logStr) << '\"';
-        //         (*_logStr) << args[i].toString();
-        //         if (args[i].index() == dagbase::Variant::TYPE_STRING)
-        //             (*_logStr) << '\"';
-        //         if (i<args.size()-1)
-        //             (*_logStr) << ',';
-        //     }
-        // }
-
     }
 
     void reset() override
@@ -236,9 +206,9 @@ public:
         return dagbase::Status{dagbase::Status::STATUS_OK};
     }
 
-    dagbase::Status redo(std::ostream& logStr, dagbase::Lua& lua) override
+    dagbase::Status redo(std::ostream& logStr) override
     {
-        return makeItSo(logStr, lua);
+        return makeItSo(logStr);
     }
 
     [[nodiscard]]TestCommand* clone() const override
@@ -549,12 +519,42 @@ protected:
     TestSystem _sys;
 };
 
+int testOp(lua_State* L)
+{
+    std::uint32_t opcode = lua_tointeger(L,1);
+    dagbase::Lua lua(L,false);
+    lua_getglobal(L, "cmdsys");
+    auto cmdSys = static_cast<dagbase::CommandSystem*>(lua_touserdata(L, -1));
+    if (!cmdSys)
+    {
+        luaL_error(L, "op():Expected dagbase::CommandSystem got nullptr for cmdsys");
+    }
+
+    dagbase::Status status{dagbase::Status::STATUS_UNKNOWN};
+
+    auto dispatch = cmdSys->lookupDispatch(opcode);
+
+    if (!dispatch)
+    {
+        status.status = dagbase::Status::STATUS_UNKNOWN_OPCODE;
+
+        luaL_error(L, "op():Unknown opcode %d in dispatch lookup", opcode);
+    }
+
+    dispatch(*cmdSys, opcode, lua);
+
+    return 0;
+}
+
 TEST_P(CommandSystem_testScripted, testExpectedResult)
 {
     auto configFilename = std::get<0>(GetParam());
     dagbase::Lua lua;
     auto config = dagbase::ConfigurationElement::fromFile(lua, configFilename);
     ASSERT_NE(nullptr, config);
+    std::ostringstream logStr;
+    _sut.setLog(&logStr);
+    _sut.registerOperation("op", &testOp);
     _sut.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SERIALISE+1, &TestCommand::dispatch);
     configure(*config);
     makeItSo();
@@ -635,38 +635,13 @@ class CommandSystem_testPlaybackLogFile : public ::testing::TestWithParam<std::t
 
 };
 
-int testOp(lua_State* L)
-{
-    std::uint32_t opcode = lua_tointeger(L,1);
-    dagbase::Lua lua(L,false);
-    lua_getglobal(L, "cmdsys");
-    auto cmdSys = static_cast<dagbase::CommandSystem*>(lua_touserdata(L, -1));
-    if (!cmdSys)
-    {
-        luaL_error(L, "op():Expected dagbase::CommandSystem got nullptr for cmdsys");
-    }
-
-    dagbase::Status status{dagbase::Status::STATUS_UNKNOWN};
-
-    auto dispatch = cmdSys->lookupDispatch(opcode);
-
-    if (!dispatch)
-    {
-        status.status = dagbase::Status::STATUS_UNKNOWN_OPCODE;
-
-        luaL_error(L, "op():Unknown opcode %d in dispatch lookup", opcode);
-    }
-
-    dispatch(*cmdSys, opcode, lua);
-
-    return 0;
-}
-
 TEST_P(CommandSystem_testPlaybackLogFile, testExpectedResult)
 {
     auto filename = std::get<0>(GetParam());
     auto status = std::get<1>(GetParam());
     dagbase::CommandSystem sut;
+    std::ostringstream logStr;
+    sut.setLog(&logStr);
     sut.registerCommand(TestCommand::CMD_INCREMENT, new TestCommand(TestCommand::CMD_INCREMENT, true, true));
     sut.registerCommand(TestCommand::CMD_SERIALISE, new TestCommand(TestCommand::CMD_SERIALISE, true, true));
     sut.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SERIALISE+1, &TestCommand::dispatch);
