@@ -13,7 +13,7 @@ namespace dagbase
 
     void Command::reset()
     {
-        clearFlag(CMD_COMPLETE);
+        clearFlag(CMD_COMPLETE_BIT);
     }
 
     std::string Command::flagsToString(Flags flags)
@@ -23,7 +23,7 @@ namespace dagbase
         if (flags == CMD_NONE)
             return "CMD_NONE";
 
-        BIT_NAME(flags, CMD_COMPLETE, retval)
+        BIT_NAME(flags, CMD_COMPLETE_BIT, retval)
         BIT_NAME(flags, CMD_UNDOABLE_BIT, retval)
         BIT_NAME(flags, CMD_LONG_RUNNING_BIT, retval)
 
@@ -37,7 +37,7 @@ namespace dagbase
     {
         Flags retval{CMD_NONE};
 
-        TEST_BIT_CSTR(CMD_COMPLETE, str, retval)
+        TEST_BIT_CSTR(CMD_COMPLETE_BIT, str, retval)
         TEST_BIT_CSTR(CMD_UNDOABLE_BIT, str, retval)
         TEST_BIT_CSTR(CMD_LONG_RUNNING_BIT, str, retval)
 

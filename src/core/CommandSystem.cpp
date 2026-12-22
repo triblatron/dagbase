@@ -33,6 +33,24 @@ namespace dagbase
         return 0;
     }
 
+    bool OpcodeInterval::operator<(const OpcodeInterval &other) const
+    {
+        if (lower < other.lower)
+        {
+            return true;
+        }
+        if (lower == other.lower)
+        {
+            return upper < other.upper;
+        }
+        return false;
+    }
+
+    bool OpcodeInterval::operator==(const OpcodeInterval &other) const
+    {
+        return lower == other.lower && upper == other.upper;
+    }
+
     CommandSystem::CommandSystem()
     {
         lua_register(_lua.get(), "op", &operation);
@@ -64,6 +82,40 @@ namespace dagbase
         }
 
         return status;
+    }
+
+    dagbase::Status CommandSystem::registerOperation(const char* name, lua_CFunction function)
+    {
+        lua_register(_lua.get(), name, function);
+
+        return Status{Status::STATUS_OK};
+    }
+
+    dagbase::Status CommandSystem::registerDispatch(std::uint32_t lower, std::uint32_t upper, DispatchFunc function)
+    {
+        OpcodeInterval key;
+        key.lower = lower;
+        key.upper = upper;
+        _dispatchFuncLookup.emplace(key, function);
+
+        return Status{Status::STATUS_OK};
+    }
+
+    CommandSystem::DispatchFunc CommandSystem::lookupDispatch(std::uint32_t opcode)
+    {
+        OpcodeInterval key;
+        key.lower = opcode;
+        key.upper = opcode+1;
+
+        for (auto & it : _dispatchFuncLookup)
+        {
+            if (it.first.lower <= key.lower && it.first.upper >= key.upper)
+            {
+                return it.second;
+            }
+        }
+
+        return nullptr;
     }
 
     Command * CommandSystem::instantiateCommand(std::uint32_t opcode)
@@ -200,7 +252,13 @@ namespace dagbase
     {
         std::string log;
 
-        logStr >> log;
+        if (!logStr)
+            return dagbase::Status{Status::STATUS_FILE_NOT_FOUND};
+
+        std::ostringstream ss;
+
+        ss << logStr.rdbuf();
+        log = ss.str();
 
         _lua.eval(log.c_str());
 

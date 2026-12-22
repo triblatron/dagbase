@@ -26,7 +26,7 @@ namespace dagbase
             CMD_NONE,
             //! Has the command finished running?
             //! \note This can be false after a call to makeItSo() if the command is long-running
-            CMD_COMPLETE = 1<<0,
+            CMD_COMPLETE_BIT = 1<<0,
             //! Can the command be undone, typically because it is free of side effects?
             CMD_UNDOABLE_BIT = 1<<1,
             CMD_LONG_RUNNING_BIT = 1<<2
@@ -78,7 +78,7 @@ namespace dagbase
         //! \return whether this Command has finished processing
         bool isComplete() const
         {
-            return isFlagSet(CMD_COMPLETE);
+            return isFlagSet(CMD_COMPLETE_BIT);
         }
 
         bool isLongRunning() const
@@ -124,7 +124,7 @@ namespace dagbase
     protected:
         void markComplete()
         {
-            setFlag(CMD_COMPLETE);
+            setFlag(CMD_COMPLETE_BIT);
         }
     private:
         Verification* _verification{nullptr};

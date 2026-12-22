@@ -21,18 +21,35 @@ namespace dagbase
 {
     class Command;
 
+    struct DAGBASE_API OpcodeInterval
+    {
+        std::uint32_t lower{0};
+        std::uint32_t upper{0};
+
+        bool operator<(const OpcodeInterval& other) const;
+
+        bool operator==(const OpcodeInterval& other) const;
+    };
+
     class DAGBASE_API CommandSystem
     {
     public:
         using CommandMap = dagbase::VectorMap<std::uint32_t, Command*>;
         using CommandStack = std::stack<Command*>;
         using CommandArray = SlotArray<Command>;
+        using DispatchFunc = void(*)(std::uint32_t, dagbase::Lua&);
     public:
         CommandSystem();
 
         ~CommandSystem();
 
         dagbase::Status registerCommand(std::uint32_t opcode, dagbase::Command* command);
+
+        dagbase::Status registerOperation(const char* name, lua_CFunction function);
+
+        dagbase::Status registerDispatch(std::uint32_t lower, std::uint32_t upper, DispatchFunc function);
+
+        DispatchFunc lookupDispatch(std::uint32_t opcode);
 
         Command* instantiateCommand(std::uint32_t opcode);
 
@@ -72,5 +89,7 @@ namespace dagbase
         CommandArray _inFlightCommands;
         std::ostream* _logStr{nullptr};
         dagbase::Lua _lua;
+        using DispatchFuncLookup = dagbase::VectorMap<OpcodeInterval, DispatchFunc>;
+        DispatchFuncLookup _dispatchFuncLookup;
     };
 }
