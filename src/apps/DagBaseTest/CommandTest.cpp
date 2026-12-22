@@ -295,16 +295,68 @@ dagbase::Status increment(dagbase::CommandSystem& cmdSys)
     return dagbase::Status{dagbase::Status::STATUS_UNKNOWN_OPCODE};
 }
 
+dagbase::Status testSerialise(dagbase::CommandSystem& cmdSys, const std::string& filename, dagbase::PortDirection::Direction dir)
+{
+    auto cmd = static_cast<TestCommand*>(cmdSys.instantiateCommand(TestCommand::CMD_SERIALISE));
+
+    if (cmd)
+    {
+        cmd->filename = filename;
+        cmd->dir = dir;
+        cmd->cmd = TestCommand::CMD_SERIALISE;
+        auto status = cmdSys.makeItSo(cmd->cmd, cmd, nullptr);
+        cmd->verify();
+        return status;
+    }
+
+    return dagbase::Status{dagbase::Status::STATUS_INTERNAL_ERROR};
+}
+
 void TestCommand::dispatch(dagbase::CommandSystem& cmdSys, std::uint32_t opcode, dagbase::Lua& lua)
 {
+    dagbase::Status status{dagbase::Status::STATUS_UNKNOWN};
     switch (opcode)
     {
-        case CMD_INCREMENT:
+        case TestCommand::CMD_INCREMENT:
         {
-            increment(cmdSys);
-
+            status = increment(cmdSys);
             break;
         }
+        case TestCommand::CMD_DECREMENT:
+        {
+            break;
+        }
+        case TestCommand::CMD_SERIALISE:
+        {
+            if (lua.top()<3)
+            {
+                luaL_error(lua.get(), "Expected 3 arguments, got %d", lua_gettop(lua.get()));
+            }
+            std::string filename;
+
+            dagbase::PortDirection::Direction direction{dagbase::PortDirection::Direction::DIR_UNKNOWN};
+            dagbase::Variant arg1;
+            arg1.fromLua(lua, 2);
+            if (arg1.has_value())
+            {
+                filename = arg1.asString();
+            }
+            dagbase::Variant arg2;
+            arg2.fromLua(lua, 3);
+            if (arg2.has_value())
+            {
+                direction = dagbase::PortDirection::parseFromString(arg2.asString().c_str());
+            }
+            status = testSerialise(cmdSys, filename, direction);
+            break;
+        }
+        default:
+            luaL_error(lua.get(), "Unknown opcode %d", opcode);
+            break;
+    }
+    if (status.status != dagbase::Status::STATUS_OK)
+    {
+        luaL_error(lua.get(), "Error from operation: %s", dagbase::Status::statusCodeToString(status.status));
     }
 }
 
@@ -503,7 +555,7 @@ TEST_P(CommandSystem_testScripted, testExpectedResult)
     dagbase::Lua lua;
     auto config = dagbase::ConfigurationElement::fromFile(lua, configFilename);
     ASSERT_NE(nullptr, config);
-    _sut.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SERIALISE, &TestCommand::dispatch);
+    _sut.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SERIALISE+1, &TestCommand::dispatch);
     configure(*config);
     makeItSo();
 }
@@ -583,73 +635,30 @@ class CommandSystem_testPlaybackLogFile : public ::testing::TestWithParam<std::t
 
 };
 
-dagbase::Status testSerialise(dagbase::CommandSystem& cmdSys, const std::string& filename, dagbase::PortDirection::Direction dir)
-{
-    auto cmd = static_cast<TestCommand*>(cmdSys.instantiateCommand(TestCommand::CMD_SERIALISE));
-    if (cmd)
-    {
-        cmd->filename = filename;
-        cmd->dir = dir;
-        cmd->cmd = TestCommand::CMD_SERIALISE;
-        auto status = cmdSys.makeItSo(cmd->cmd, cmd, nullptr);
-        cmd->verify();
-        return status;
-    }
-
-    return dagbase::Status{dagbase::Status::STATUS_INTERNAL_ERROR};
-}
-
 int testOp(lua_State* L)
 {
     std::uint32_t opcode = lua_tointeger(L,1);
     dagbase::Lua lua(L,false);
     lua_getglobal(L, "cmdsys");
     auto cmdSys = static_cast<dagbase::CommandSystem*>(lua_touserdata(L, -1));
+    if (!cmdSys)
+    {
+        luaL_error(L, "op():Expected dagbase::CommandSystem got nullptr for cmdsys");
+    }
+
     dagbase::Status status{dagbase::Status::STATUS_UNKNOWN};
 
-    switch (opcode)
-    {
-        case TestCommand::CMD_INCREMENT:
-        {
-            status = increment(*cmdSys);
-            break;
-        }
-        case TestCommand::CMD_DECREMENT:
-        {
-            break;
-        }
-        case TestCommand::CMD_SERIALISE:
-        {
-            if (lua_gettop(L)<3)
-            {
-                luaL_error(L, "Expected 3 arguments, got %d", lua_gettop(L));
-            }
-            std::string filename;
+    auto dispatch = cmdSys->lookupDispatch(opcode);
 
-            dagbase::PortDirection::Direction direction{dagbase::PortDirection::Direction::DIR_UNKNOWN};
-            dagbase::Variant arg1;
-            arg1.fromLua(lua, 2);
-            if (arg1.has_value())
-            {
-                filename = arg1.asString();
-            }
-            dagbase::Variant arg2;
-            arg2.fromLua(lua, 3);
-            if (arg2.has_value())
-            {
-                direction = dagbase::PortDirection::parseFromString(arg2.asString().c_str());
-            }
-            status = testSerialise(*cmdSys, filename, direction);
-            break;
-        }
-        default:
-            luaL_error(L, "Unknown opcode %d", opcode);
-            break;
-    }
-    if (status.status != dagbase::Status::STATUS_OK)
+    if (!dispatch)
     {
-        luaL_error(L, "Error from operation: %s", dagbase::Status::statusCodeToString(status.status));
+        status.status = dagbase::Status::STATUS_UNKNOWN_OPCODE;
+
+        luaL_error(L, "op():Unknown opcode %d in dispatch lookup", opcode);
     }
+
+    dispatch(*cmdSys, opcode, lua);
+
     return 0;
 }
 
@@ -660,6 +669,7 @@ TEST_P(CommandSystem_testPlaybackLogFile, testExpectedResult)
     dagbase::CommandSystem sut;
     sut.registerCommand(TestCommand::CMD_INCREMENT, new TestCommand(TestCommand::CMD_INCREMENT, true, true));
     sut.registerCommand(TestCommand::CMD_SERIALISE, new TestCommand(TestCommand::CMD_SERIALISE, true, true));
+    sut.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SERIALISE+1, &TestCommand::dispatch);
     sut.registerOperation("test", &testOp);
     std::ifstream str(filename);
     ASSERT_TRUE(str);
