@@ -180,6 +180,24 @@ namespace dagbase
                     break;
             }
         }
+        else if (config.numChildren()>0)
+        {
+            switch (type())
+            {
+                case TYPE_VECTOR:
+                {
+                    for (std::size_t i = 0; i < config.numChildren(); ++i)
+                    {
+                        Variant childValue;
+                        ConfigurationElement::readConfig(*config.child(i), "", &childValue, true);
+                        push_back(childValue.cast(Variant::TYPE_VALUE).as<Value>());
+                    }
+                    break;
+                }
+                default:
+                    break;
+            }
+        }
     }
 
     Value & Value::operator=(const Value &value)
@@ -187,10 +205,6 @@ namespace dagbase
         if (this != &value)
         {
             _value = value._value;
-            if (type() == TYPE_VECTOR)
-            {
-                _value = new std::vector<Value>(*this->operator std::shared_ptr<std::vector<Value>>());
-            }
         }
 
         return *this;
@@ -414,6 +428,38 @@ namespace dagbase
         }
 
         return *this;
+    }
+
+    std::ostream & Value::log(std::ostream &str) const
+    {
+        switch (type())
+        {
+            case TYPE_INT64:
+            {
+                str << std::get<std::int64_t>(_value);
+
+                break;
+            }
+            case TYPE_VECTOR:
+            {
+                str << '{';
+                const auto & a = std::get<std::shared_ptr<std::vector<Value>>>(_value);
+                for (std::size_t i = 0; i < a->size(); ++i)
+                {
+                    (*a)[i].log(str);
+                    if (i<a->size()-1)
+                        str << ',';
+                }
+                str << '}';
+
+                break;
+            }
+            default:
+                str << *this;
+
+                break;
+        }
+        return str;
     }
 
     Value Value::fromVarint(std::uint8_t moreBit, const std::pmr::vector<std::uint8_t> &varint, Type type)

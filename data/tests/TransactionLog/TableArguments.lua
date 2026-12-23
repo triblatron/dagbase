@@ -1,0 +1,33 @@
+root=
+{
+	cases=
+	{
+		{
+			cmd="CMD_BEGIN_ENTRY",
+			opcode="CMD_SUM",
+		},
+		{
+			cmd="CMD_ADD_ARGUMENT",
+			value=
+			{
+				typeIndex="TYPE_VALUE",
+				valueType="TYPE_VECTOR",
+				value=
+				{
+					1,
+					2,
+				},
+			},
+		},
+		{
+			cmd="CMD_END_ENTRY",
+		},
+	},
+	assertions=
+	{
+		{
+			path="result.i",
+			value=3,
+		},
+	},
+}

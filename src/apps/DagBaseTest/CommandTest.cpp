@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include <fstream>
+#include <numeric>
 
 class TestSystem
 {
@@ -50,6 +51,13 @@ public:
         _serialiseDirection = dir;
     }
 
+    void sum(const std::vector<int>& values)
+    {
+        for (auto value : values)
+        {
+            _i += value;
+        }
+    }
     TestSystem* clone()
     {
         return new TestSystem(*this);
@@ -87,7 +95,8 @@ public:
         CMD_UNKNOWN,
         CMD_INCREMENT,
         CMD_DECREMENT,
-        CMD_SERIALISE
+        CMD_SERIALISE,
+        CMD_SUM
     };
 public:
     explicit TestCommand(Command opcode, bool canUndo=true, bool instant=true)
@@ -114,6 +123,7 @@ public:
         cmd = other.cmd;
         filename = other.filename;
         dir = other.dir;
+        values = other.values;
     }
 
     void setSystem(TestSystem* sys)
@@ -164,6 +174,15 @@ public:
                 }
                 markComplete();
                 break;
+            case CMD_SUM:
+            {
+                if (_sys)
+                {
+                    _sys->sum(values);
+                }
+                markComplete();
+                break;
+            }
             default:
                 return dagbase::Status{dagbase::Status::STATUS_UNKNOWN};
         }
@@ -246,6 +265,7 @@ public:
             ENUM_NAME(CMD_INCREMENT)
             ENUM_NAME(CMD_DECREMENT)
             ENUM_NAME(CMD_SERIALISE)
+            ENUM_NAME(CMD_SUM)
         }
 
         return "<error>";
@@ -257,6 +277,7 @@ public:
         TEST_ENUM(CMD_INCREMENT, str)
         TEST_ENUM(CMD_DECREMENT, str)
         TEST_ENUM(CMD_SERIALISE, str)
+        TEST_ENUM(CMD_SUM, str)
 
         return CMD_UNKNOWN;
     }
@@ -271,6 +292,7 @@ public:
     int value{0};
     std::string filename;
     dagbase::PortDirection::Direction dir{dagbase::PortDirection::DIR_UNKNOWN};
+    std::vector<int> values;
 };
 
 dagbase::Status increment(dagbase::CommandSystem& cmdSys)
@@ -294,6 +316,22 @@ dagbase::Status testSerialise(dagbase::CommandSystem& cmdSys, const std::string&
         cmd->filename = filename;
         cmd->dir = dir;
         cmd->cmd = TestCommand::CMD_SERIALISE;
+        auto status = cmdSys.makeItSo(cmd->cmd, cmd, nullptr);
+        cmd->verify();
+        return status;
+    }
+
+    return dagbase::Status{dagbase::Status::STATUS_INTERNAL_ERROR};
+}
+
+dagbase::Status testSum(dagbase::CommandSystem& cmdSys, const std::vector<int>& values)
+{
+    auto cmd = static_cast<TestCommand*>(cmdSys.instantiateCommand(TestCommand::CMD_SUM));
+
+    if (cmd)
+    {
+        cmd->values = values;
+        cmd->cmd = TestCommand::CMD_SUM;
         auto status = cmdSys.makeItSo(cmd->cmd, cmd, nullptr);
         cmd->verify();
         return status;
@@ -338,6 +376,31 @@ void TestCommand::dispatch(dagbase::CommandSystem& cmdSys, std::uint32_t opcode,
                 direction = dagbase::PortDirection::parseFromString(arg2.asString().c_str());
             }
             status = testSerialise(cmdSys, filename, direction);
+            break;
+        }
+        case TestCommand::CMD_SUM:
+        {
+            if (lua.top()<2)
+            {
+                luaL_error(lua.get(), "Expected 2 arguments, got %d", lua_gettop(lua.get()));
+            }
+            dagbase::Variant arg1;
+            arg1.fromLua(lua, 2);
+            std::vector<int> inputs;
+            if (arg1.has_value() && arg1.index() == dagbase::Variant::TYPE_VALUE)
+            {
+                dagbase::Value val;
+                val = arg1.as<dagbase::Value>();
+                for (std::size_t i = 0; i < val.size(); ++i)
+                {
+                    auto v = val[i];
+                    if (v.has_value())
+                    {
+                        inputs.emplace_back(std::get<std::int64_t>(v->value()));
+                    }
+                }
+            }
+            status = testSum(cmdSys, inputs);
             break;
         }
         default:
@@ -715,13 +778,13 @@ struct ArgumentsCase
             {
                 actualStatus = sut.append(std::get<dagbase::Value>(value.value().value()));
                 EXPECT_EQ(bufferSize, sut.bufferSize());
+
                 break;
             }
             case CMD_GET:
             {
                 actual = std::make_shared<dagbase::Value>();//new dagbase::Value();
                 actualStatus = sut.get(index, actual.get());
-
                 EXPECT_EQ(value, dagbase::Variant(*actual));
 
                 break;
@@ -867,7 +930,7 @@ struct TransactionLogCase
     {
         dagbase::ConfigurationElement::readConfig<Command>(config, "cmd", &parseCommand, &cmd);
         dagbase::ConfigurationElement::readConfig<TestCommand::Command>(config, "opcode", &TestCommand::parseCommand, &opcode);
-        dagbase::ConfigurationElement::readConfig(config, "value", &value);
+        dagbase::ConfigurationElement::readConfig(config, "value", &value, true);
     }
 
     void makeItSo(dagbase::TransactionLog& sut, TestSystem& testSys) const
@@ -930,8 +993,9 @@ protected:
         registerCommand(TestCommand::CMD_INCREMENT);
         registerCommand(TestCommand::CMD_DECREMENT);
         registerCommand(TestCommand::CMD_SERIALISE);
+        registerCommand(TestCommand::CMD_SUM);
         _cmdSys.registerOperation("op", &testOp);
-        _cmdSys.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SERIALISE+1, &TestCommand::dispatch);
+        _cmdSys.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SUM+1, &TestCommand::dispatch);
         _recordStr = new std::ostringstream();
         _sut.setStr(_recordStr);
         _cmdSys.setLog(&_sut);
@@ -991,5 +1055,6 @@ TEST_P(TransactionLog_testScripted, testExpectedResult)
 
 INSTANTIATE_TEST_SUITE_P(TransactionLog, TransactionLog_testScripted, ::testing::Values(
     std::make_tuple("data/tests/TransactionLog/NoArguments.lua"),
-    std::make_tuple("data/tests/TransactionLog/SingleArguments.lua")
+    std::make_tuple("data/tests/TransactionLog/SingleArguments.lua"),
+    std::make_tuple("data/tests/TransactionLog/TableArguments.lua")
     ));

@@ -184,19 +184,16 @@ namespace dagbase
             return type() == TYPE_VECTOR?std::get<TYPE_VECTOR>(_value)->empty():true;
         }
 
-        Value operator[](std::size_t index)
+        std::optional<Value> operator[](std::size_t index) const
         {
-            if (type() == TYPE_VECTOR)
-            {
-                auto vec = std::get<TYPE_VECTOR>(_value);
+            auto a = std::get<std::shared_ptr<std::vector<Value>>>(_value);
 
-                if (index < vec->size())
-                {
-                    return (*vec)[index];
-                }
+            if (_value.index()==TYPE_VECTOR && index < a->size())
+            {
+                return (*a)[index];
             }
 
-            return {};
+            return std::nullopt;
         }
 
         //! Add a value, converting to an array type if necessary.
@@ -218,6 +215,16 @@ namespace dagbase
                 vec->push_back(Value(v));
                 _value = vec;
             }
+        }
+
+        std::size_t size() const
+        {
+            if (_value.index()==TYPE_VECTOR)
+            {
+                return std::get<std::shared_ptr<std::vector<Value>>>(_value)->size();
+            }
+
+            return 0;
         }
 
         void toLua(Lua& lua);
@@ -280,6 +287,8 @@ namespace dagbase
         }
 
         Value widen() const;
+
+        std::ostream& log(std::ostream& str) const;
 
         static Value fromVarint(std::uint8_t moreBit, const std::pmr::vector<std::uint8_t>& value, Type type=TYPE_UINT64);
 

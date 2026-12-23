@@ -75,7 +75,7 @@ namespace dagbase
                     str << "<function>";
                     break;
                 case dagbase::Variant::TYPE_VALUE:
-                    str << std::get<dagbase::Value>(_value.value());
+                    std::get<dagbase::Value>(_value.value()).log(str);
                     break;
                 default:
                     str << "<unknown>";
@@ -456,6 +456,19 @@ namespace dagbase
             else if (lua_isboolean(lua.get(), index))
             {
                 _value.emplace(lua_toboolean(lua.get(), index));
+            }
+            else if (lua_istable(lua.get(), index))
+            {
+                _value.emplace(Value(Value::TYPE_VECTOR));
+                for (int i=1; i<=luaL_len(lua.get(), index); ++i)
+                {
+                    Variant v;
+                    lua_rawgeti(lua.get(), index, i);
+                    v.fromLua(lua, -1);
+                    as<Value>().push_back(v.cast(TYPE_VALUE).as<Value>());
+                    lua.pop(1);
+                    assert(lua_istable(lua.get(),index));
+                }
             }
             else
                 std::cerr << "Variant::fromLua():Warning team:Unsupported type " << lua_typename(lua.get(), lua_type(lua.get(), index)) << '\n';
