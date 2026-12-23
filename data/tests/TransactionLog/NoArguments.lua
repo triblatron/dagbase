@@ -1,0 +1,20 @@
+root=
+{
+	cases=
+	{
+		{
+			cmd="CMD_BEGIN_ENTRY",
+			opcode="CMD_INCREMENT",
+		},
+		{
+			cmd="CMD_END_ENTRY",
+		},
+	},
+	assertions=
+	{
+		{
+			path="result.i",
+			value=1,
+		},
+	},
+}

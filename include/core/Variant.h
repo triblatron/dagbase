@@ -205,6 +205,8 @@ namespace dagbase
 
         std::string toString() const;
 
+        std::ostream& log(std::ostream& str) const;
+
         static const char* indexToString(Index value);
 
         static Index parseIndex(const char* str);
@@ -214,6 +216,7 @@ namespace dagbase
     };
 
     std::ostream DAGBASE_API & operator<<(std::ostream& str, const dagbase::Variant& value);
+    void toLog(std::ostream& str, const Variant& value);
 }
 
 //std::string to_string(dagbase::Variant value);

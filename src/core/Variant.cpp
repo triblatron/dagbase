@@ -14,6 +14,8 @@
 
 #include <iostream>
 
+#include "util/Base64.h"
+
 namespace dagbase
 {
 
@@ -41,6 +43,45 @@ namespace dagbase
         }
 
         return {};
+    }
+
+    std::ostream & Variant::log(std::ostream &str) const
+    {
+        if (_value.has_value())
+            switch (index())
+            {
+                case dagbase::Variant::TYPE_INTEGER:
+                    str << asInteger();
+                    break;
+                case dagbase::Variant::TYPE_BOOL:
+                    str << asBool();
+                    break;
+                case dagbase::Variant::TYPE_DOUBLE:
+                    str << asDouble();
+                    break;
+                case dagbase::Variant::TYPE_STRING:
+                    str << '"' << asString() << '"';
+                    break;
+                case dagbase::Variant::TYPE_COLOUR:
+                    str << dagbase::to_string(asColour());
+                    break;
+                case dagbase::Variant::TYPE_VEC2:
+                    str << dagbase::to_string(asVec2());
+                    break;
+                case dagbase::Variant::TYPE_UINT:
+                    str << asUint32();
+                    break;
+                case dagbase::Variant::TYPE_FUNCTION:
+                    str << "<function>";
+                    break;
+                case dagbase::Variant::TYPE_VALUE:
+                    str << std::get<dagbase::Value>(_value.value());
+                    break;
+                default:
+                    str << "<unknown>";
+            }
+
+        return str;
     }
 
     Variant::Variant(const std::string &strValue)
@@ -508,6 +549,11 @@ namespace dagbase
                     str << "<unknown>";
             }
         return str;
+    }
+
+    void toLog(std::ostream &str, const Variant &value)
+    {
+        value.log(str);
     }
 }
 

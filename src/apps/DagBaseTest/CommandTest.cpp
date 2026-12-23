@@ -8,6 +8,7 @@
 #include "test/TestUtils.h"
 #include "util/enums.h"
 #include "core/Arguments.h"
+#include "core/TransactionLog.h"
 
 #include <gtest/gtest.h>
 
@@ -43,6 +44,12 @@ public:
         --_i;
     }
 
+    void serialise(const std::string& filename, dagbase::PortDirection::Direction dir)
+    {
+        _serialiseFilename = filename;
+        _serialiseDirection = dir;
+    }
+
     TestSystem* clone()
     {
         return new TestSystem(*this);
@@ -56,10 +63,20 @@ public:
         if (retval.has_value())
             return retval;
 
+        retval = dagbase::findEndpoint(path, "serialiseFilename", _serialiseFilename);
+        if (retval.has_value())
+            return retval;
+
+        retval = dagbase::findEndpoint(path, "serialiseDirection", _serialiseDirection);
+        if (retval.has_value())
+            return retval;
+
         return {};
     }
 private:
     std::int64_t _i{0};
+    std::string _serialiseFilename;
+    dagbase::PortDirection::Direction _serialiseDirection{dagbase::PortDirection::DIR_UNKNOWN};
 };
 
 class TestCommand : public dagbase::Command
@@ -115,7 +132,7 @@ public:
         }
     }
 
-    dagbase::Status makeItSo(std::ostream& logStr) override
+    dagbase::Status makeItSo(dagbase::TransactionLog& log) override
     {
         dagbase::Status status;
 
@@ -141,7 +158,10 @@ public:
                 markComplete();
                 break;
             case CMD_SERIALISE:
-
+                if (_sys)
+                {
+                    _sys->serialise(filename, dir);
+                }
                 markComplete();
                 break;
             default:
@@ -206,9 +226,9 @@ public:
         return dagbase::Status{dagbase::Status::STATUS_OK};
     }
 
-    dagbase::Status redo(std::ostream& logStr) override
+    dagbase::Status redo(dagbase::TransactionLog& log) override
     {
-        return makeItSo(logStr);
+        return makeItSo(log);
     }
 
     [[nodiscard]]TestCommand* clone() const override
@@ -418,8 +438,10 @@ struct CommandSystemCase
             {
                 if (recordStr)
                 {
+                    auto log = new dagbase::TransactionLog();
                     *recordStr = new std::ostringstream();
-                    sut.setLog(*recordStr);
+                    log->setStr(*recordStr);
+                    sut.setLog(log);
                 }
                 actualStatus.status = dagbase::Status::STATUS_OK;
                 break;
@@ -553,7 +575,9 @@ TEST_P(CommandSystem_testScripted, testExpectedResult)
     auto config = dagbase::ConfigurationElement::fromFile(lua, configFilename);
     ASSERT_NE(nullptr, config);
     std::ostringstream logStr;
-    _sut.setLog(&logStr);
+    dagbase::TransactionLog log;
+    log.setStr(&logStr);
+    _sut.setLog(&log);
     _sut.registerOperation("op", &testOp);
     _sut.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SERIALISE+1, &TestCommand::dispatch);
     configure(*config);
@@ -584,7 +608,9 @@ TEST_P(CommandSystem_testLog, testExpectedResult)
     cmd->cmd = opcode;
     sut.registerCommand(opcode, cmd);
     std::ostringstream oss;
-    sut.setLog(&oss);
+    dagbase::TransactionLog logger;
+    logger.setStr(&oss);
+    sut.setLog(&logger);
     std::pmr::vector<dagbase::Variant> results;
     auto actualStatus = sut.makeItSo(opcode, cmd);
     ASSERT_EQ(dagbase::Status::STATUS_OK, actualStatus.status) << "Got " << dagbase::Status::statusCodeToString(actualStatus.status);
@@ -613,7 +639,9 @@ TEST_P(CommandSystem_testRecordAndPlayback, testExpectedResult)
     cmd->cmd = TestCommand::CMD_INCREMENT;
     sut.registerCommand(TestCommand::CMD_INCREMENT, cmd);
     std::ostringstream logStr;
-    sut.setLog(&logStr);
+    dagbase::TransactionLog log;
+    log.setStr(&logStr);
+    sut.setLog(&log);
     std::pmr::vector<dagbase::Variant> results;
     cmd = dynamic_cast<TestCommand*>(sut.instantiateCommand(TestCommand::CMD_INCREMENT));
     ASSERT_NE(nullptr, cmd);
@@ -641,7 +669,9 @@ TEST_P(CommandSystem_testPlaybackLogFile, testExpectedResult)
     auto status = std::get<1>(GetParam());
     dagbase::CommandSystem sut;
     std::ostringstream logStr;
-    sut.setLog(&logStr);
+    dagbase::TransactionLog log;
+    log.setStr(&logStr);
+    sut.setLog(&log);
     sut.registerCommand(TestCommand::CMD_INCREMENT, new TestCommand(TestCommand::CMD_INCREMENT, true, true));
     sut.registerCommand(TestCommand::CMD_SERIALISE, new TestCommand(TestCommand::CMD_SERIALISE, true, true));
     sut.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SERIALISE+1, &TestCommand::dispatch);
@@ -818,3 +848,148 @@ INSTANTIATE_TEST_SUITE_P(CommandSystem, CommandSystem_testRegisterDispatchFunc, 
     std::make_tuple(0, 20, TestCommand::dispatch, 19, TestCommand::dispatch),
     std::make_tuple(0, 20, TestCommand::dispatch, 20, nullptr)
 ));
+
+struct TransactionLogCase
+{
+    enum Command
+    {
+        CMD_UNKNOWN,
+        CMD_BEGIN_ENTRY,
+        CMD_ADD_ARGUMENT,
+        CMD_END_ENTRY
+    };
+
+    Command cmd{CMD_UNKNOWN};
+    TestCommand::Command opcode{TestCommand::CMD_UNKNOWN};
+    dagbase::Variant value;
+
+    void configure(dagbase::ConfigurationElement& config)
+    {
+        dagbase::ConfigurationElement::readConfig<Command>(config, "cmd", &parseCommand, &cmd);
+        dagbase::ConfigurationElement::readConfig<TestCommand::Command>(config, "opcode", &TestCommand::parseCommand, &opcode);
+        dagbase::ConfigurationElement::readConfig(config, "value", &value);
+    }
+
+    void makeItSo(dagbase::TransactionLog& sut, TestSystem& testSys) const
+    {
+        switch (cmd)
+        {
+            case CMD_BEGIN_ENTRY:
+            {
+                sut.beginEntry(opcode);
+
+                break;
+            }
+            case CMD_ADD_ARGUMENT:
+            {
+                sut.addArgument(value);
+
+                break;
+            }
+            case CMD_END_ENTRY:
+            {
+                sut.endEntry();
+
+                break;
+            }
+            default:
+                FAIL() << "Unhandled command " << commandToString(cmd);
+        }
+
+    }
+
+    static const char* commandToString(Command value)
+    {
+        switch (value)
+        {
+            ENUM_NAME(CMD_UNKNOWN)
+            ENUM_NAME(CMD_BEGIN_ENTRY)
+            ENUM_NAME(CMD_ADD_ARGUMENT)
+            ENUM_NAME(CMD_END_ENTRY)
+        }
+
+        return "<error>";
+    }
+
+    static Command parseCommand(const char* str)
+    {
+        TEST_ENUM(CMD_UNKNOWN, str)
+        TEST_ENUM(CMD_BEGIN_ENTRY, str)
+        TEST_ENUM(CMD_ADD_ARGUMENT, str)
+        TEST_ENUM(CMD_END_ENTRY, str)
+
+        return CMD_UNKNOWN;
+    }
+};
+
+class TransactionLog_testScripted : public ::testing::TestWithParam<std::tuple<const char*>>
+{
+protected:
+    void SetUp() override
+    {
+        registerCommand(TestCommand::CMD_INCREMENT);
+        registerCommand(TestCommand::CMD_DECREMENT);
+        registerCommand(TestCommand::CMD_SERIALISE);
+        _cmdSys.registerOperation("op", &testOp);
+        _cmdSys.registerDispatch(TestCommand::CMD_INCREMENT, TestCommand::CMD_SERIALISE+1, &TestCommand::dispatch);
+        _recordStr = new std::ostringstream();
+        _sut.setStr(_recordStr);
+        _cmdSys.setLog(&_sut);
+    }
+
+    void registerCommand(TestCommand::Command opcode)
+    {
+        auto cmd = new TestCommand(opcode);
+        cmd->setSystem(&_testSys);
+        _cmdSys.registerCommand(opcode, cmd);
+    }
+
+    void TearDown() override
+    {
+        delete _recordStr;
+    }
+
+    void configure(dagbase::ConfigurationElement& config)
+    {
+        dagbase::ConfigurationElement::readConfigVector(config, "cases", &_cases);
+        dagbase::ConfigurationElement::readConfigVector(config, "assertions", &assertions);
+    }
+
+    void makeItSo()
+    {
+        for (const auto& testCase : _cases)
+        {
+            testCase.makeItSo(_sut, _testSys);
+        }
+        std::istringstream playbackStr(_recordStr->str());
+        _cmdSys.playback(playbackStr);
+        for (const auto& a : assertions)
+        {
+            a.makeItSo(_sut, _testSys, "post");
+        }
+    }
+private:
+    using CaseArray = std::vector<TransactionLogCase>;
+    CaseArray _cases;
+    dagbase::TransactionLog _sut;
+    std::ostringstream *_recordStr{nullptr};
+    dagbase::CommandSystem _cmdSys;
+    TestSystem _testSys;
+    using AssertionArray = std::vector<Assertion<dagbase::TransactionLog, TestSystem>>;
+    AssertionArray assertions;
+};
+
+TEST_P(TransactionLog_testScripted, testExpectedResult)
+{
+    auto configFilename = std::get<0>(GetParam());
+    dagbase::Lua lua;
+    auto config = dagbase::ConfigurationElement::fromFile(lua, configFilename);
+    ASSERT_NE(nullptr, config);
+    configure(*config);
+    makeItSo();
+}
+
+INSTANTIATE_TEST_SUITE_P(TransactionLog, TransactionLog_testScripted, ::testing::Values(
+    std::make_tuple("data/tests/TransactionLog/NoArguments.lua"),
+    std::make_tuple("data/tests/TransactionLog/SingleArguments.lua")
+    ));

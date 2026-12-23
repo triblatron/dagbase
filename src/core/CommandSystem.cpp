@@ -6,6 +6,7 @@
 
 #include "core/CommandSystem.h"
 #include "core/Command.h"
+#include "core/TransactionLog.h"
 
 namespace dagbase
 {
@@ -139,7 +140,7 @@ namespace dagbase
     {
         Status status{Status::STATUS_UNKNOWN};
 
-        if (!_logStr)
+        if (!_log)
             return Status{Status::STATUS_INTERNAL_ERROR};
 
         if (const auto it=_commands.find(opcode); it!=_commands.end())
@@ -155,7 +156,7 @@ namespace dagbase
             else
             {
                 beginLog(opcode);
-                status = cmd->makeItSo(*_logStr);
+                status = cmd->makeItSo(*_log);
                 endLog();
                 CommandStack emptyRedo;
                 _redoStack.swap(emptyRedo);
@@ -218,7 +219,7 @@ namespace dagbase
         if (!_redoStack.empty())
         {
             auto cmd = _redoStack.top();
-            status = cmd->redo(*_logStr);
+            status = cmd->redo(*_log);
             _redoStack.pop();
             _undoStack.push(cmd);
         }
@@ -276,11 +277,17 @@ namespace dagbase
 
     void CommandSystem::beginLog(std::uint32_t opcode)
     {
-        (*_logStr) << "op(" << opcode;
+        if (_log)
+        {
+            _log->beginEntry(opcode);
+        }
     }
 
     void CommandSystem::endLog()
     {
-        (*_logStr) << ")\n" << std::flush;
+        if (_log)
+        {
+            _log->endEntry();
+        }
     }
 }

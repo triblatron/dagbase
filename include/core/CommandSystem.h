@@ -20,6 +20,7 @@
 namespace dagbase
 {
     class Command;
+    class TransactionLog;
 
     struct DAGBASE_API OpcodeInterval
     {
@@ -72,9 +73,9 @@ namespace dagbase
 
         dagbase::Status redo(std::pmr::vector<dagbase::Variant>* results);
 
-        void setLog(std::ostream* logStr)
+        void setLog(TransactionLog* log)
         {
-            _logStr = logStr;
+            _log = log;
         }
 
 
@@ -88,7 +89,7 @@ namespace dagbase
         CommandStack _undoStack;
         CommandStack _redoStack;
         CommandArray _inFlightCommands;
-        std::ostream* _logStr{nullptr};
+        TransactionLog* _log{nullptr};
         dagbase::Lua _lua;
         using DispatchFuncLookup = dagbase::VectorMap<OpcodeInterval, DispatchFunc>;
         DispatchFuncLookup _dispatchFuncLookup;

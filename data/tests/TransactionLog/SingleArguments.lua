@@ -1,0 +1,32 @@
+root=
+{
+	cases=
+	{
+		{
+			cmd="CMD_BEGIN_ENTRY",
+			opcode="CMD_SERIALISE",
+		},
+		{
+			cmd="CMD_ADD_ARGUMENT",
+			value="testFilename.txt",
+		},
+		{
+			cmd="CMD_ADD_ARGUMENT",
+			value="DIR_IN",
+		},
+		{
+			cmd="CMD_END_ENTRY",
+		},
+	},
+	assertions=
+	{
+		{
+			path="result.serialiseFilename",
+			value="testFilename.txt",
+		},
+		{
+			path="result.serialiseDirection",
+			value=1,
+		},
+	},
+}

@@ -819,6 +819,12 @@ namespace dagbase
             case Value::TYPE_DOUBLE:
                 str << std::get<double>(value.value());
                 break;
+            case Value::TYPE_STRING:
+                str << std::get<std::shared_ptr<std::string>>(value.value());
+                break;
+            case Value::TYPE_BOOL:
+                str << std::get<bool>(value.value());
+                break;
             default:
                 break;
         }

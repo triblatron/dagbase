@@ -119,6 +119,7 @@ SET( ALL_PUBLIC_HEADERS
         include/util/SlotArray.h
         include/core/Arguments.h
         include/core/Verification.h
+        include/core/TransactionLog.h
 )
 
 SET( DEP_ROOT CACHE PATH "Dependency root" )
@@ -202,6 +203,7 @@ SET( dagbase_SRC ${GENERATED_HEADERS} ${ALL_PUBLIC_HEADERS} src/core/LuaInterfac
         src/core/Action.cpp
         src/core/Command.cpp
         src/core/Arguments.cpp
+        src/core/TransactionLog.cpp
 )
 
 ADD_LIBRARY( dagbase SHARED ${dagbase_SRC}

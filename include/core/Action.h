@@ -9,6 +9,8 @@
 
 namespace dagbase
 {
+    class TransactionLog;
+
     class DAGBASE_API Action
     {
     public:
@@ -24,6 +26,6 @@ namespace dagbase
 
         virtual ~Action() = default;
 
-        virtual Status makeItSo(std::ostream& logStr) = 0;
+        virtual Status makeItSo(dagbase::TransactionLog& log) = 0;
     };
 }
