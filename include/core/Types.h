@@ -18,7 +18,6 @@
 #include <string>
 #include <iosfwd>
 
-
 namespace dagbase
 {
     class ConfigurationElement;
@@ -33,13 +32,15 @@ namespace dagbase
 //! This ensures type safety because IDs will have different types.
 //! They therefore cannot be mixed.
 #define INF_ID_DECLARE(Ident, Tag) \
-    using Ident = Name<Tag>
+    using Ident = Name<Tag>;
 
-    INF_ID_DECLARE(NodeID, Node);
-    INF_ID_DECLARE(PortID, Port);
-    INF_ID_DECLARE(TemplateID, Template);
-    INF_ID_DECLARE(SignalPathID, SignalPath);
-    INF_ID_DECLARE(ValueID, Value);
+    INF_ID_DECLARE(NodeID, Node)
+    INF_ID_DECLARE(PortID, Port)
+    INF_ID_DECLARE(TemplateID, Template)
+    INF_ID_DECLARE(SignalPathID, SignalPath)
+    INF_ID_DECLARE(ValueID, Value)
+
+    void DAGBASE_API toLog(std::ostream& str, const NodeID& value);
 
     static_assert(std::is_standard_layout_v<Name<Value>>);   // the STL itself
 

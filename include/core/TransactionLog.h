@@ -7,6 +7,7 @@
 #include "config/DagBaseExport.h"
 
 #include "core/Variant.h"
+#include "core/Types.h"
 
 #include <iostream>
 #include <cstdint>

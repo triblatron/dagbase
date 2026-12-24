@@ -9,6 +9,11 @@
 
 namespace dagbase
 {
+    void toLog(std::ostream &str, const NodeID &value)
+    {
+        str << value;
+    }
+
     std::string copyOpToString(CopyOp op)
     {
         std::string str;
