@@ -34,6 +34,10 @@ namespace dagbase
         {
             (*dispatch)(*cmdSys, opcode, lua);
         }
+        else
+        {
+            luaL_error(L, "Unknown dispatch for %d", opcode);
+        }
         // auto cmd = cmdSys->instantiateCommand(opcode);
         // cmdSys->makeItSo(opcode, cmd, args, nullptr);
         return 0;
