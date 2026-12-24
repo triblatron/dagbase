@@ -12,6 +12,7 @@
 #include <utility>
 #include <iosfwd>
 #include <memory>
+#include <optional>
 
 struct ImGuiContext;
 

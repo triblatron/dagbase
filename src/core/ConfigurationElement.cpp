@@ -70,6 +70,9 @@ namespace dagbase
 
     ConfigurationElement* ConfigurationElement::findElement(std::string_view path)
     {
+        if (path.empty())
+            return this;
+
         if (path[0] == '$')
         {
             auto root = this;
