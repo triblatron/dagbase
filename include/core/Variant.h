@@ -216,7 +216,7 @@ namespace dagbase
     };
 
     std::ostream DAGBASE_API & operator<<(std::ostream& str, const dagbase::Variant& value);
-    void toLog(std::ostream& str, const Variant& value);
+    void DAGBASE_API toLog(std::ostream& str, const Variant& value);
 }
 
 //std::string to_string(dagbase::Variant value);
