@@ -41,6 +41,7 @@ namespace dagbase
     INF_ID_DECLARE(ValueID, Value)
 
     void DAGBASE_API toLog(std::ostream& str, const NodeID& value);
+    void DAGBASE_API toLog(std::ostream& str, const PortID& value);
 
     static_assert(std::is_standard_layout_v<Name<Value>>);   // the STL itself
 

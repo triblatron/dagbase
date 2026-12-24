@@ -109,7 +109,7 @@ namespace dagbase
             }
         }
 
-        Table(lua_State *L, int index, bool cleanup = true)
+        Table(lua_State *L, int index, bool cleanup = true, bool get=false)
             :
             _lua(L),
             _cleanup(cleanup)
@@ -194,6 +194,11 @@ namespace dagbase
         Table tableForIndex(int index)
         {
             return {_lua, index};
+        }
+
+        Table tableAtIndex(int index)
+        {
+            return {_lua, index, true, false};
         }
 
         double numberForIndexOrDefault(int i, double defaultValue=0.0)
@@ -291,7 +296,7 @@ namespace dagbase
         const char * stringForNameOrDefault(const char * key, const char * defaultValue="")
         {
             lua_pushstring(_lua, key);
-            lua_rawget(_lua, -2);
+            lua_rawget(_lua, _existingIndex);
             if (lua_isstring(_lua, -1))
             {
                 const char * value = lua_tostring(_lua, -1);
@@ -364,6 +369,20 @@ namespace dagbase
         {
             return {_lua, key};
         }
+
+        static Table atIndex(lua_State* L, int index)
+        {
+            if (lua_istable(L, index))
+            {
+                Table table;
+                table._lua = L;
+                table._cleanup = false;
+                table._existingIndex = index;
+                return table;
+            }
+
+            return {};
+        }
     protected:
         explicit Table(lua_State *L)
             :
@@ -373,8 +392,10 @@ namespace dagbase
             assert( _lua != nullptr );
         }
     private:
-        lua_State * _lua;
-        bool _cleanup;
+        lua_State * _lua{nullptr};
+        int _existingIndex{-2};
+        bool _cleanup{true};
+        Table() = default;
     };
 
     class DAGBASE_API Lua
@@ -514,6 +535,16 @@ namespace dagbase
         Table tableForName(const char* name)
         {
             return Table::global(_thread,name);
+        }
+
+        Table tableForIndex(int index)
+        {
+            return Table{_thread, index, true};
+        }
+
+        Table tableAtIndex(int index)
+        {
+            return Table::atIndex(_thread, index);
         }
 
         //! Get an integer at the specified 1-based index.

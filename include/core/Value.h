@@ -23,6 +23,7 @@ namespace dagbase
     class Lua;
     class OutputStream;
     class Port;
+    class Table;
 
     //! A value type to be used throughout the software, uses std::variant.
     //! Provides useful conversions and constructors.
@@ -290,6 +291,8 @@ namespace dagbase
         Value widen() const;
 
         std::ostream& log(std::ostream& str) const;
+
+        void fromLua(Lua& lua, Table& t, int index);
 
         static Value fromVarint(std::uint8_t moreBit, const std::pmr::vector<std::uint8_t>& value, Type type=TYPE_UINT64);
 

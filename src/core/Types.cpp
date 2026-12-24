@@ -14,6 +14,11 @@ namespace dagbase
         str << value;
     }
 
+    void toLog(std::ostream &str, const PortID &value)
+    {
+        str << value;
+    }
+
     std::string copyOpToString(CopyOp op)
     {
         std::string str;

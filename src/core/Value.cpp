@@ -12,7 +12,7 @@
 #include "util/enums.h"
 #include "util/Zigzag.h"
 #include "core/LuaInterface.h"
-
+#include "core/TypeRegistry.h"
 #include <cassert>
 #include <iostream>
 
@@ -442,7 +442,6 @@ namespace dagbase
             }
             case TYPE_VECTOR:
             {
-                str << '{';
                 const auto & a = std::get<std::shared_ptr<std::vector<Value>>>(_value);
                 for (std::size_t i = 0; i < a->size(); ++i)
                 {
@@ -450,8 +449,15 @@ namespace dagbase
                     if (i<a->size()-1)
                         str << ',';
                 }
-                str << '}';
 
+                break;
+            }
+            case TYPE_ENUM:
+            {
+                auto e = std::get<TYPE_ENUM>(_value);
+                str << "valueType=\"" << typeString(type()) << '"' << ',';
+                str << "enumType=\"" << e.type()->name.toString() << "\",";
+                str << "value=\"" << e.toString() << '"';
                 break;
             }
             default:
@@ -460,6 +466,45 @@ namespace dagbase
                 break;
         }
         return str;
+    }
+
+    void Value::fromLua(Lua& lua, Table &t, int index)
+    {
+        Type valueType = parseType(t.stringForNameOrDefault("valueType", "TYPE_UNKNOWN"));
+
+        switch (valueType)
+        {
+            case TYPE_ENUM:
+            {
+                std::string enumTypeName = t.stringForNameOrDefault("enumType");
+                auto enumType = TypeRegistry::getTypeRegistry().findType(Atom::intern(enumTypeName));
+
+                if (!enumType)
+                {
+                    luaL_error(lua.get(), "Value::fromLua():LUnknown enumType %s", enumTypeName.c_str());
+                }
+
+                auto enumValue = t.stringForNameOrDefault("value");
+                _value = EnumValue(enumType, enumValue);
+                break;
+            }
+            case TYPE_VECTOR:
+            {
+                for (int i=1; i<=t.length(); ++i)
+                {
+                    Variant v;
+                    lua_rawgeti(lua.get(), index, i);
+                    v.fromLua(lua, -1);
+                    push_back(v.cast(Variant::TYPE_VALUE).as<Value>());
+                    lua.pop(1);
+                    assert(lua_istable(lua.get(),index));
+                }
+                break;
+            }
+            default:
+                luaL_error(lua.get(), "Value::fromLua():Unsupported value type %s", typeString(valueType));
+                break;
+        }
     }
 
     Value Value::fromVarint(std::uint8_t moreBit, const std::pmr::vector<std::uint8_t> &varint, Type type)

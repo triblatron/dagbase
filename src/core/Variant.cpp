@@ -50,35 +50,39 @@ namespace dagbase
         if (_value.has_value())
             switch (index())
             {
-                case dagbase::Variant::TYPE_INTEGER:
+                case TYPE_INTEGER:
                     str << asInteger();
                     break;
-                case dagbase::Variant::TYPE_BOOL:
+                case TYPE_BOOL:
                     str << asBool();
                     break;
-                case dagbase::Variant::TYPE_DOUBLE:
+                case TYPE_DOUBLE:
                     str << asDouble();
                     break;
-                case dagbase::Variant::TYPE_STRING:
+                case TYPE_STRING:
                     str << '"' << asString() << '"';
                     break;
-                case dagbase::Variant::TYPE_COLOUR:
+                case TYPE_COLOUR:
                     str << dagbase::to_string(asColour());
                     break;
-                case dagbase::Variant::TYPE_VEC2:
+                case TYPE_VEC2:
                     str << dagbase::to_string(asVec2());
                     break;
-                case dagbase::Variant::TYPE_UINT:
+                case TYPE_UINT:
                     str << asUint32();
                     break;
-                case dagbase::Variant::TYPE_FUNCTION:
+                case TYPE_FUNCTION:
                     str << "<function>";
                     break;
-                case dagbase::Variant::TYPE_VALUE:
-                    std::get<dagbase::Value>(_value.value()).log(str);
+                case TYPE_VALUE:
+                    str << '{';
+                    str << "typeIndex=\"" << indexToString(index()) << "\",";
+                    std::get<Value>(_value.value()).log(str);
+                    str << '}';
                     break;
                 default:
                     str << "<unknown>";
+                    break;
             }
 
         return str;
@@ -459,15 +463,18 @@ namespace dagbase
             }
             else if (lua_istable(lua.get(), index))
             {
-                _value.emplace(Value(Value::TYPE_VECTOR));
-                for (int i=1; i<=luaL_len(lua.get(), index); ++i)
+                // Decode the compound type:could be a vector or an enum.
+                auto t = lua.tableAtIndex(index);
+                Index typeIndex = parseIndex(t.stringForNameOrDefault("typeIndex", "TYPE_UNKNOWN"));
+                switch (typeIndex)
                 {
-                    Variant v;
-                    lua_rawgeti(lua.get(), index, i);
-                    v.fromLua(lua, -1);
-                    as<Value>().push_back(v.cast(TYPE_VALUE).as<Value>());
-                    lua.pop(1);
-                    assert(lua_istable(lua.get(),index));
+                    case TYPE_VALUE:
+                    {
+                        Value value;
+                        value.fromLua(lua, t, index);
+                        _value.emplace(value);
+                        break;
+                    }
                 }
             }
             else
