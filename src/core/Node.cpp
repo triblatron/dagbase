@@ -269,6 +269,11 @@ namespace dagbase
         if (_pos[1] != other._pos[1])
             return false;
 
+        if (!(_values == other._values))
+        {
+            return false;
+        }
+
         return true;
     }
 

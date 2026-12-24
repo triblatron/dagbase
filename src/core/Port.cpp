@@ -212,7 +212,8 @@ namespace dagbase
         {
             printer.println("sharedParent = nil, ");
         }
-
+        printer.printIndent().print("value = ");
+        printer.printIndent().print(value());
         return printer;
     }
 

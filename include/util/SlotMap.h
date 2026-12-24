@@ -100,6 +100,11 @@ namespace dagbase
             {
                 // Do nothing.
             }
+
+            bool operator==(const Item& other) const
+            {
+                return id == other.id && item == other.item;
+            }
         };
 
 //        static_assert(std::is_standard_layout_v<Item>, "Item must have a standard layout");
@@ -231,6 +236,23 @@ namespace dagbase
         std::uint32_t size() const
         {
             return _size;
+        }
+
+        bool operator==(const SlotMap& other) const
+        {
+            if (other._size != _size)
+                return false;
+
+            if (other._nextGen != _nextGen)
+                return false;
+
+            if (other._freeHead != _freeHead)
+                return false;
+
+            if (!(other._data == _data))
+                return false;
+
+            return true;
         }
 
         //! \return An attribute given by the path

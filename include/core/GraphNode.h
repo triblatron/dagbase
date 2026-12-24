@@ -92,8 +92,6 @@ namespace dagbase
 
         dagbase::Variant find(std::string_view path) const override;
 
-        DebugPrinter& toLua(DebugPrinter& printer) const override;
-
         void debug(dagbase::DebugPrinter& printer) const override;
     private:
         Graph* _graph{nullptr};

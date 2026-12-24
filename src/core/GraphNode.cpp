@@ -139,21 +139,6 @@ namespace dagbase
         return {};
     }
 
-    DebugPrinter & GraphNode::toLua(DebugPrinter &printer) const
-    {
-        Node::toLua(printer);
-        printer.println("graph=");
-        printer.println("{");
-        printer.indent();
-        if (_graph)
-        {
-            _graph->toLuaHelper(printer);
-        }
-        printer.outdent();
-        printer.println("}");
-        return printer;
-    }
-
     void GraphNode::debug(dagbase::DebugPrinter &printer) const
     {
         Node::debug(printer);

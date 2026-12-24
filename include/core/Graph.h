@@ -205,17 +205,6 @@ namespace dagbase
 
         std::uint32_t findChild(Graph* graph) const;
 
-        //! Create a Graph from a Lua string representation.
-        //! \retval nullptr if there is a syntax error.
-		static Graph* fromString(dagbase::NodeLibrary& nodeLib, const char* str, Status* status = nullptr);
-
-        //! Create a Graph from a Lua representation in a file.
-        //! \retval nullptr if the file could not be found or there is a syntax error.
-        static Graph* fromFile(dagbase::NodeLibrary& nodeLib, const char* filename, Status* status = nullptr);
-
-        dagbase::DebugPrinter& toLua(dagbase::DebugPrinter& printer);
-	    DebugPrinter& toLuaHelper(dagbase::DebugPrinter & str);
-
         void dfs(Node* node, const NodeSet& remainingNodes, std::vector<Node*>* nodeStack, NodeSet* onStack, NodeArray
             * output);
 
@@ -363,8 +352,6 @@ namespace dagbase
         void* _service{nullptr};
 
         void readPort(dagbase::Table& portTable, dagbase::Node* node, dagbase::Port* existingPort, dagbase::KeyGenerator& rootKeyGen);
-        static Graph* fromLua(dagbase::Lua& lua, dagbase::NodeLibrary& nodeLib, Status* status=nullptr);
-        static Graph* fromLuaGraphTable(dagbase::Table& graphTable, dagbase::NodeLibrary& nodeLib, Graph& rootGraph, Graph* output, Status* status=nullptr);
         void removeMarkedSignalPaths();
 	    void removePortsForNode(dagbase::Node* node);
 	    void setNextNodeID(dagbase::NodeID id)

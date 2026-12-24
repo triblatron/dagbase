@@ -20,13 +20,6 @@ namespace dagbase
         }
         std::uint32_t opcode = lua_tointeger(L,1);
         Lua lua(L,false);
-        std::pmr::vector<dagbase::Variant> args;
-        for (int i=2; i<=lua_gettop(L); ++i)
-        {
-            Variant arg;
-            arg.fromLua(lua, i);
-            args.emplace_back(arg);
-        }
         lua_getglobal(L, "cmdsys");
         auto cmdSys = static_cast<CommandSystem*>(lua_touserdata(L, -1));
         auto dispatch = cmdSys->lookupDispatch(opcode);
@@ -37,6 +30,11 @@ namespace dagbase
         else
         {
             luaL_error(L, "Unknown dispatch for %d", opcode);
+        }
+
+        if (!lua.ok())
+        {
+            luaL_error(L, "Lua has error %s after dispatch", lua.errorMessage().c_str());
         }
         // auto cmd = cmdSys->instantiateCommand(opcode);
         // cmdSys->makeItSo(opcode, cmd, args, nullptr);
