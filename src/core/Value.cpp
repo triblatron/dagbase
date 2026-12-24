@@ -432,6 +432,7 @@ namespace dagbase
 
     std::ostream & Value::log(std::ostream &str) const
     {
+        str << "valueType=\"" << typeString(type()) << '"' << ',';
         switch (type())
         {
             case TYPE_INT64:
@@ -443,19 +444,19 @@ namespace dagbase
             case TYPE_VECTOR:
             {
                 const auto & a = std::get<std::shared_ptr<std::vector<Value>>>(_value);
+                str << "value={";
                 for (std::size_t i = 0; i < a->size(); ++i)
                 {
                     (*a)[i].log(str);
                     if (i<a->size()-1)
                         str << ',';
                 }
-
+                str << "}";
                 break;
             }
             case TYPE_ENUM:
             {
                 auto e = std::get<TYPE_ENUM>(_value);
-                str << "valueType=\"" << typeString(type()) << '"' << ',';
                 str << "enumType=\"" << e.type()->name.toString() << "\",";
                 str << "value=\"" << e.toString() << '"';
                 break;
@@ -490,10 +491,12 @@ namespace dagbase
             }
             case TYPE_VECTOR:
             {
-                for (int i=1; i<=t.length(); ++i)
+                _value = std::make_shared<std::vector<Value>>();
+                Table tv = t.tableForName("value");
+                for (int i=1; i<=tv.length(); ++i)
                 {
                     Variant v;
-                    lua_rawgeti(lua.get(), index, i);
+                    tv.rawgeti(i);
                     v.fromLua(lua, -1);
                     push_back(v.cast(Variant::TYPE_VALUE).as<Value>());
                     lua.pop(1);

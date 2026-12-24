@@ -94,22 +94,23 @@ namespace dagbase
     class DAGBASE_API Table
     {
     public:
-        Table(lua_State *L,const char *name, bool cleanup = true)
+        Table(lua_State *L,const char *name, int tableIndex, bool cleanup = true)
             :
             _lua(L),
             _cleanup(cleanup)
         {
             lua_pushstring(L, name);
-            lua_rawget(L, -2);
+            lua_rawget(L, tableIndex);
             if (!lua_istable(L, -1))
             {
                 // Restore balance.
                 lua_pop(L, 1);
                 lua_newtable(L);
             }
+            _existingIndex = -1;
         }
 
-        Table(lua_State *L, int index, bool cleanup = true, bool get=false)
+        Table(lua_State *L, int index, int tableIndex, bool cleanup = true, bool get=false)
             :
             _lua(L),
             _cleanup(cleanup)
@@ -122,6 +123,7 @@ namespace dagbase
                 lua_pop(L, 1);
                 lua_newtable(L);
             }
+            _existingIndex = -1;
         }
 
         explicit Table(lua_State *L, bool cleanup)
@@ -188,17 +190,17 @@ namespace dagbase
 
         Table tableForName(const char * name)
         {
-            return {_lua,name};
+            return {_lua,name,_existingIndex,true};
         }
 
         Table tableForIndex(int index)
         {
-            return {_lua, index};
+            return {_lua, index, _existingIndex};
         }
 
         Table tableAtIndex(int index)
         {
-            return {_lua, index, true, false};
+            return {_lua, index, _existingIndex, false};
         }
 
         double numberForIndexOrDefault(int i, double defaultValue=0.0)
@@ -352,6 +354,11 @@ namespace dagbase
 
                 return defaultValue;
             }
+        }
+
+        void rawgeti(int index)
+        {
+            lua_rawgeti(_lua, _existingIndex, index);
         }
 
         bool functionExists(const char * key)
