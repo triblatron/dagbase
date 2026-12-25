@@ -206,7 +206,7 @@ namespace dagbase
         double numberForIndexOrDefault(int i, double defaultValue=0.0)
         {
             lua_pushinteger(_lua, i);
-            lua_rawget(_lua, -2);
+            lua_rawget(_lua, _existingIndex);
             if (lua_isnumber(_lua, -1))
             {
                 double value = lua_tonumber(_lua, -1);
@@ -221,29 +221,12 @@ namespace dagbase
             }
         }
 
-        double numberForNameOrDefault(const char *key, double defaultValue=0.0)
-        {
-            lua_pushstring(_lua, key);
-            lua_rawget(_lua, -2);
-            if (lua_isnumber(_lua, -1))
-            {
-                double value = lua_tonumber(_lua, -1);
-                lua_pop(_lua, 1);
-
-                return value;
-            }
-            else
-            {
-                lua_pop(_lua, 1);
-
-                return defaultValue;
-            }
-        }
+        double numberForNameOrDefault(const char *key, double defaultValue=0.0);
 
         lua_Integer integerForIndexOrDefault(int i, lua_Integer defaultValue)
         {
             lua_pushinteger(_lua, i);
-            lua_rawget(_lua, -2);
+            lua_rawget(_lua, _existingIndex);
             if (lua_isinteger(_lua, -1))
             {
                 lua_Integer val = lua_tointeger(_lua, -1);
@@ -260,7 +243,7 @@ namespace dagbase
         lua_Integer integerForNameOrDefault(const char * key, lua_Integer defaultValue=0)
         {
             lua_pushstring(_lua, key);
-            lua_rawget(_lua, -2);
+            lua_rawget(_lua, _existingIndex);
             if ( lua_isinteger(_lua, -1))
             {
                 lua_Integer val = lua_tointeger(_lua, -1);
@@ -279,7 +262,7 @@ namespace dagbase
         const char * stringForIndexOrDefault(int i, const char * defaultValue="")
         {
             lua_pushinteger(_lua, i);
-            lua_rawget(_lua, -2);
+            lua_rawget(_lua, _existingIndex);
             if (lua_isstring(_lua, -1))
             {
                 const char * value = lua_tostring(_lua, -1);

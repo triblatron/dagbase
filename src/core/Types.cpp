@@ -9,12 +9,17 @@
 
 namespace dagbase
 {
-    void toLog(std::ostream &str, const NodeID &value)
+    void toLog(std::ostream &str, const NodeID & value)
     {
         str << value;
     }
 
-    void toLog(std::ostream &str, const PortID &value)
+    void toLog(std::ostream &str, const PortID & value)
+    {
+        str << value;
+    }
+
+    void toLog(std::ostream &str, const SignalPathID & value)
     {
         str << value;
     }

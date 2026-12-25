@@ -30,8 +30,8 @@ namespace dagbase
 
     Node::Node(const Node& other, CloningFacility& facility, CopyOp copyOp, KeyGenerator* keyGen)
     :
-    _id(other._id),
     _name(other._name),
+    _id(other._id),
     _category(other._category),
     _flags(other._flags)
     {

@@ -441,6 +441,18 @@ namespace dagbase
 
                 break;
             }
+            case TYPE_FLOAT:
+            {
+                str << "value=" << std::get<float>(_value);
+
+                break;
+            }
+            case TYPE_DOUBLE:
+            {
+                str << "value=" << std::get<double>(_value);
+
+                break;
+            }
             case TYPE_VECTOR:
             {
                 const auto & a = std::get<std::shared_ptr<std::vector<Value>>>(_value);
@@ -475,6 +487,17 @@ namespace dagbase
 
         switch (valueType)
         {
+            case TYPE_FLOAT:
+            {
+                _value = float(t.numberForNameOrDefault("value"));
+
+                break;
+            }
+            case TYPE_DOUBLE:
+            {
+                _value = t.numberForNameOrDefault("value");
+                break;
+            }
             case TYPE_ENUM:
             {
                 std::string enumTypeName = t.stringForNameOrDefault("enumType");
@@ -482,7 +505,7 @@ namespace dagbase
 
                 if (!enumType)
                 {
-                    luaL_error(lua.get(), "Value::fromLua():LUnknown enumType %s", enumTypeName.c_str());
+                    luaL_error(lua.get(), "Value::fromLua():Unknown enumType %s", enumTypeName.c_str());
                 }
 
                 auto enumValue = t.stringForNameOrDefault("value");

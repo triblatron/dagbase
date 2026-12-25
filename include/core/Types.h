@@ -42,6 +42,7 @@ namespace dagbase
 
     void DAGBASE_API toLog(std::ostream& str, const NodeID& value);
     void DAGBASE_API toLog(std::ostream& str, const PortID& value);
+    void DAGBASE_API toLog(std::ostream& str, const SignalPathID& value);
 
     static_assert(std::is_standard_layout_v<Name<Value>>);   // the STL itself
 

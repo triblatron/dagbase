@@ -266,4 +266,25 @@ namespace dagbase
         }
     }
 
+    double Table::numberForNameOrDefault(const char *key, double defaultValue)
+    {
+        assert(lua_istable(_lua, _existingIndex));
+        lua_pushstring(_lua, key);
+        lua_rawget(_lua, _existingIndex);
+        if (lua_isnumber(_lua, -1))
+        {
+            double value = lua_tonumber(_lua, -1);
+            lua_pop(_lua, 1);
+
+            return value;
+        }
+        else
+        {
+            luaL_error(_lua, "numberForNameOrDefault():Expected a number for %s, got a %s", key, lua_typename(_lua, lua_type(_lua, -1)));
+            printStack(_lua);
+            lua_pop(_lua, 1);
+
+            return defaultValue;
+        }
+    }
 }
