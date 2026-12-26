@@ -504,8 +504,14 @@ namespace dagbase
     void Graph::deleteNode(dagbase::Node* node)
     {
         if (node)
+        {
+            Graph* searchGraph = this;
+            while (searchGraph->parent())
+            {
+                searchGraph = searchGraph->parent();
+            }
             // Remove any SignalPaths this Node is involved in.
-            depthFirstTraversal([node](Graph* child) {
+            searchGraph->depthFirstTraversal([node](Graph* child) {
                 child->eachSignalPath([node](SignalPath* signalPath) {
                     if (signalPath->sourceNode() == node || signalPath->destNode() == node || signalPath->source()->sharedParent() == node || signalPath->dest()->sharedParent() == node)
                     {
@@ -516,7 +522,8 @@ namespace dagbase
                 child->removeMarkedSignalPaths();
                 return true;
             });
-        removeNode(node);
+            removeNode(node);
+        }
     }
 
     dagbase::Node* Graph::createNode(const std::string &className, const std::string &name)
