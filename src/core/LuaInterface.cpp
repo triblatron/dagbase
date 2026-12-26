@@ -266,6 +266,24 @@ namespace dagbase
         }
     }
 
+    double Table::numberForIndexOrDefault(int i, double defaultValue)
+    {
+        lua_pushinteger(_lua, i);
+        lua_rawget(_lua, _existingIndex);
+        if (lua_isnumber(_lua, -1))
+        {
+            double value = lua_tonumber(_lua, -1);
+            lua_pop(_lua, 1);
+
+            return value;
+        }
+        else
+        {
+            lua_pop(_lua, 1);
+            return defaultValue;
+        }
+    }
+
     double Table::numberForNameOrDefault(const char *key, double defaultValue)
     {
         assert(lua_istable(_lua, _existingIndex));
@@ -283,6 +301,122 @@ namespace dagbase
             luaL_error(_lua, "numberForNameOrDefault():Expected a number for %s, got a %s", key, lua_typename(_lua, lua_type(_lua, -1)));
             printStack(_lua);
             lua_pop(_lua, 1);
+
+            return defaultValue;
+        }
+    }
+
+    lua_Integer Table::integerForIndexOrDefault(int i, lua_Integer defaultValue)
+    {
+        lua_pushinteger(_lua, i);
+        lua_rawget(_lua, _existingIndex);
+        if (lua_isinteger(_lua, -1))
+        {
+            lua_Integer val = lua_tointeger(_lua, -1);
+            lua_pop(_lua, 1);
+            return val;
+        }
+        else
+        {
+            lua_pop(_lua, 1);
+            return defaultValue;
+        }
+    }
+
+    lua_Integer Table::integerForNameOrDefault(const char *key, lua_Integer defaultValue)
+    {
+        lua_pushstring(_lua, key);
+        lua_rawget(_lua, _existingIndex);
+        if ( lua_isinteger(_lua, -1))
+        {
+            lua_Integer val = lua_tointeger(_lua, -1);
+
+            lua_pop(_lua, 1);
+            return val;
+        }
+        else
+        {
+            lua_pop(_lua, 1);
+
+            return defaultValue;
+        }
+    }
+
+    std::string Table::stringForIndexOrDefault(int i, const char *defaultValue)
+    {
+        lua_pushinteger(_lua, i);
+        lua_rawget(_lua, _existingIndex);
+        if (lua_isstring(_lua, -1))
+        {
+            std::string value = lua_tostring(_lua, -1);
+            lua_pop(_lua, 1);
+
+            return value;
+        }
+        else
+        {
+            lua_pop(_lua, 1);
+
+            return defaultValue;
+        }
+    }
+
+    std::string Table::stringForNameOrDefault(const char *key, const char *defaultValue)
+    {
+        lua_pushstring(_lua, key);
+        lua_rawget(_lua, _existingIndex);
+        if (lua_isstring(_lua, -1))
+        {
+            std::string value = lua_tostring(_lua, -1);
+            lua_pop(_lua, 1);
+
+            return value;
+        }
+        else
+        {
+            lua_pop(_lua, 1);
+
+            return defaultValue;
+        }
+    }
+
+    bool Table::booleanForIndexOrDefault(int i, bool defaultValue)
+    {
+        lua_pushinteger(_lua, i);
+        lua_rawget(_lua, -2);
+
+        if ( lua_isboolean(_lua,-1) )
+        {
+            bool b = lua_toboolean(_lua, -1);
+
+            lua_pop(_lua, 1);
+
+            return b;
+        }
+        else
+        {
+            lua_pop(_lua,1);
+
+            return defaultValue;
+        }
+    }
+
+    bool Table::booleanForNameOrDefault(const char *key, bool defaultValue)
+    {
+        lua_pushstring(_lua, key);
+        lua_rawget(_lua, -2);
+
+        if ( lua_isboolean(_lua,-1) )
+        {
+            bool b = lua_toboolean(_lua, -1);
+
+            lua_pop(_lua, 1);
+
+            return b;
+        }
+        else
+        {
+            lua_pop(_lua,1);
 
             return defaultValue;
         }

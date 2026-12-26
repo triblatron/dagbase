@@ -483,7 +483,8 @@ namespace dagbase
 
     void Value::fromLua(Lua& lua, Table &t, int index)
     {
-        Type valueType = parseType(t.stringForNameOrDefault("valueType", "TYPE_UNKNOWN"));
+        auto valueTypeStr = t.stringForNameOrDefault("valueType", "TYPE_UNKNOWN");
+        Type valueType = parseType(valueTypeStr.c_str());
 
         switch (valueType)
         {
@@ -509,7 +510,7 @@ namespace dagbase
                 }
 
                 auto enumValue = t.stringForNameOrDefault("value");
-                _value = EnumValue(enumType, enumValue);
+                _value = EnumValue(enumType, enumValue.c_str());
                 break;
             }
             case TYPE_VECTOR:

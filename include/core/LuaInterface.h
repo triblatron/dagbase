@@ -203,141 +203,21 @@ namespace dagbase
             return {_lua, index, _existingIndex, false};
         }
 
-        double numberForIndexOrDefault(int i, double defaultValue=0.0)
-        {
-            lua_pushinteger(_lua, i);
-            lua_rawget(_lua, _existingIndex);
-            if (lua_isnumber(_lua, -1))
-            {
-                double value = lua_tonumber(_lua, -1);
-                lua_pop(_lua, 1);
-
-                return value;
-            }
-            else
-            {
-                lua_pop(_lua, 1);
-                return defaultValue;
-            }
-        }
+        double numberForIndexOrDefault(int i, double defaultValue=0.0);
 
         double numberForNameOrDefault(const char *key, double defaultValue=0.0);
 
-        lua_Integer integerForIndexOrDefault(int i, lua_Integer defaultValue)
-        {
-            lua_pushinteger(_lua, i);
-            lua_rawget(_lua, _existingIndex);
-            if (lua_isinteger(_lua, -1))
-            {
-                lua_Integer val = lua_tointeger(_lua, -1);
-                lua_pop(_lua, 1);
-                return val;
-            }
-            else
-            {
-                lua_pop(_lua, 1);
-                return defaultValue;
-            }
-        }
+        lua_Integer integerForIndexOrDefault(int i, lua_Integer defaultValue);
 
-        lua_Integer integerForNameOrDefault(const char * key, lua_Integer defaultValue=0)
-        {
-            lua_pushstring(_lua, key);
-            lua_rawget(_lua, _existingIndex);
-            if ( lua_isinteger(_lua, -1))
-            {
-                lua_Integer val = lua_tointeger(_lua, -1);
+        lua_Integer integerForNameOrDefault(const char * key, lua_Integer defaultValue=0);
 
-                lua_pop(_lua, 1);
-                return val;
-            }
-            else
-            {
-                lua_pop(_lua, 1);
+        std::string stringForIndexOrDefault(int i, const char *defaultValue = "");
 
-                return defaultValue;
-            }
-        }
+        std::string stringForNameOrDefault(const char * key, const char * defaultValue="");
 
-        const char * stringForIndexOrDefault(int i, const char * defaultValue="")
-        {
-            lua_pushinteger(_lua, i);
-            lua_rawget(_lua, _existingIndex);
-            if (lua_isstring(_lua, -1))
-            {
-                const char * value = lua_tostring(_lua, -1);
-                lua_pop(_lua, 1);
+        bool booleanForIndexOrDefault(int i, bool defaultValue=false);
 
-                return value;
-            }
-            else
-            {
-                lua_pop(_lua, 1);
-
-                return defaultValue;
-            }
-        }
-
-        const char * stringForNameOrDefault(const char * key, const char * defaultValue="")
-        {
-            lua_pushstring(_lua, key);
-            lua_rawget(_lua, _existingIndex);
-            if (lua_isstring(_lua, -1))
-            {
-                const char * value = lua_tostring(_lua, -1);
-                lua_pop(_lua, 1);
-
-                return value;
-            }
-            else
-            {
-                lua_pop(_lua, 1);
-
-                return defaultValue;
-            }
-        }
-
-        bool booleanForIndexOrDefault(int i, bool defaultValue=false)
-        {
-            lua_pushinteger(_lua, i);
-            lua_rawget(_lua, -2);
-
-            if ( lua_isboolean(_lua,-1) )
-            {
-                bool b = lua_toboolean(_lua, -1);
-
-                lua_pop(_lua, 1);
-
-                return b;
-            }
-            else
-            {
-                lua_pop(_lua,1);
-
-                return defaultValue;
-            }
-        }
-
-        bool booleanForNameOrDefault(const char * key, bool defaultValue=false)
-        {
-            lua_pushstring(_lua, key);
-            lua_rawget(_lua, -2);
-
-            if ( lua_isboolean(_lua,-1) )
-            {
-                bool b = lua_toboolean(_lua, -1);
-
-                lua_pop(_lua, 1);
-
-                return b;
-            }
-            else
-            {
-                lua_pop(_lua,1);
-
-                return defaultValue;
-            }
-        }
+        bool booleanForNameOrDefault(const char * key, bool defaultValue=false);
 
         void rawgeti(int index)
         {

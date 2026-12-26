@@ -465,7 +465,8 @@ namespace dagbase
             {
                 // Decode the compound type:could be a vector or an enum.
                 auto t = lua.tableAtIndex(index);
-                Index typeIndex = parseIndex(t.stringForNameOrDefault("typeIndex", "TYPE_UNKNOWN"));
+                auto typeIndexStr = t.stringForNameOrDefault("typeIndex", "TYPE_UNKNOWN");
+                Index typeIndex = parseIndex(typeIndexStr.c_str());
                 switch (typeIndex)
                 {
                     case TYPE_VALUE:
