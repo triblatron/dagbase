@@ -61,7 +61,7 @@ namespace dagbase
 
     CommandSystem::CommandSystem()
     {
-        lua_register(_lua.get(), "op", &operation);
+        registerOperation("op", &operation);
         lua_pushlightuserdata(_lua.get(), this);
         lua_setglobal(_lua.get(), "cmdsys");
 
