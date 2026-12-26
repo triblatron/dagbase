@@ -577,6 +577,16 @@ namespace dagbase
 	        }
     }
 
+    size_t Graph::numSignalPaths() const
+    {
+        std::size_t total = _signalPaths.size();
+
+	    auto numDeleted = std::count_if(_signalPaths.begin(), _signalPaths.end(),[](const std::pair<dagbase::SignalPathID, const dagbase::SignalPath*> p) {
+	        return p.second->isRemoved();
+	    });
+	    return total - numDeleted   ;
+    }
+
     std::size_t Graph::numChildrenRecursive() const
     {
         std::size_t total = numChildren();

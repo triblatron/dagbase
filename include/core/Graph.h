@@ -149,10 +149,7 @@ namespace dagbase
 
 		void eachPort(std::function<bool(const Port*)> f) const;
 
-		[[nodiscard]] size_t numSignalPaths() const
-		{
-			return _signalPaths.size();
-		}
+		[[nodiscard]] size_t numSignalPaths() const;
 
         //! \return The total number of SignalPaths in this and its children
         std::size_t totalSignalPaths() const;
