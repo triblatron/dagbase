@@ -486,19 +486,32 @@ namespace dagbase
     {
         std::vector<PortID> toRemove;
 
-        for (auto p : _ports)
-        {
-            if (p.second->parent() == node)
-                toRemove.emplace_back(p.first);
-        }
+	    auto targetGraph = this;
 
-        for (auto p : toRemove)
-        {
-            if (auto port = _ports.find(p); port!=_ports.end())
-            {
-                _ports.erase(port);
-            }
-        }
+	    while (targetGraph)
+	    {
+	        for (auto p : targetGraph->_ports)
+	        {
+	            if (p.second->parent() == node && p.second->sharedParent())
+	            {
+	                p.second->sharedParent()->removePort(p.second);
+	            }
+	            if (p.second->parent() == node)
+	            {
+	                toRemove.emplace_back(p.first);
+	            }
+	        }
+
+	        for (auto p : toRemove)
+	        {
+	            if (auto port = targetGraph->_ports.find(p); port!=targetGraph->_ports.end())
+	            {
+	                targetGraph->_ports.erase(port);
+	            }
+	        }
+	        targetGraph = targetGraph->parent();
+	    }
+
     }
 
     void Graph::deleteNode(dagbase::Node* node)

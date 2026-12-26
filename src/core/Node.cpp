@@ -513,7 +513,11 @@ namespace dagbase
     {
         if (auto it=std::find(_dynamicPorts.begin(), _dynamicPorts.end(), port); it!=_dynamicPorts.end())
         {
-            _values.free(&_values.get((*it)->valueId()));
+            // Only remove the value from the owning parent.
+            if (port->parent() == this)
+            {
+                _values.free(&_values.get((*it)->valueId()));
+            }
             _dynamicPorts.a.erase(it);
             _dynamicMetaPorts.erase(_dynamicMetaPorts.begin() + std::distance(_dynamicPorts.begin(), it));
         }
