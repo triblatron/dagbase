@@ -269,7 +269,7 @@ namespace dagbase
     double Table::numberForIndexOrDefault(int i, double defaultValue)
     {
         lua_pushinteger(_lua, i);
-        lua_rawget(_lua, _existingIndex);
+        lua_rawget(_lua, tableIndex());
         if (lua_isnumber(_lua, -1))
         {
             double value = lua_tonumber(_lua, -1);
@@ -288,7 +288,7 @@ namespace dagbase
     {
         assert(lua_istable(_lua, _existingIndex));
         lua_pushstring(_lua, key);
-        lua_rawget(_lua, _existingIndex);
+        lua_rawget(_lua, tableIndex());
         if (lua_isnumber(_lua, -1))
         {
             double value = lua_tonumber(_lua, -1);
@@ -309,7 +309,7 @@ namespace dagbase
     lua_Integer Table::integerForIndexOrDefault(int i, lua_Integer defaultValue)
     {
         lua_pushinteger(_lua, i);
-        lua_rawget(_lua, _existingIndex);
+        lua_rawget(_lua, tableIndex());
         if (lua_isinteger(_lua, -1))
         {
             lua_Integer val = lua_tointeger(_lua, -1);
@@ -326,7 +326,7 @@ namespace dagbase
     lua_Integer Table::integerForNameOrDefault(const char *key, lua_Integer defaultValue)
     {
         lua_pushstring(_lua, key);
-        lua_rawget(_lua, _existingIndex);
+        lua_rawget(_lua, tableIndex());
         if ( lua_isinteger(_lua, -1))
         {
             lua_Integer val = lua_tointeger(_lua, -1);
@@ -345,7 +345,7 @@ namespace dagbase
     std::string Table::stringForIndexOrDefault(int i, const char *defaultValue)
     {
         lua_pushinteger(_lua, i);
-        lua_rawget(_lua, _existingIndex);
+        lua_rawget(_lua, tableIndex());
         if (lua_isstring(_lua, -1))
         {
             std::string value = lua_tostring(_lua, -1);
@@ -361,10 +361,23 @@ namespace dagbase
         }
     }
 
+    //! \return the index of the table for use in lookup queries
+    //! \retval The index passed to the constructor if it is greater or equal to zero
+    //! \retval The index passed to the constructor minus one otherwise
+    //! \note This resolves a bad access in *for*() because the key is pushed
+    //!  and the index of the table thus moves down the Lua stack.
+    int Table::tableIndex() const
+    {
+        if (_existingIndex<0)
+            return _existingIndex-1;
+        else
+            return _existingIndex;
+    }
+
     std::string Table::stringForNameOrDefault(const char *key, const char *defaultValue)
     {
         lua_pushstring(_lua, key);
-        lua_rawget(_lua, _existingIndex);
+        lua_rawget(_lua, tableIndex());
         if (lua_isstring(_lua, -1))
         {
             std::string value = lua_tostring(_lua, -1);
@@ -383,7 +396,7 @@ namespace dagbase
     bool Table::booleanForIndexOrDefault(int i, bool defaultValue)
     {
         lua_pushinteger(_lua, i);
-        lua_rawget(_lua, -2);
+        lua_rawget(_lua, tableIndex());
 
         if ( lua_isboolean(_lua,-1) )
         {
@@ -404,7 +417,7 @@ namespace dagbase
     bool Table::booleanForNameOrDefault(const char *key, bool defaultValue)
     {
         lua_pushstring(_lua, key);
-        lua_rawget(_lua, -2);
+        lua_rawget(_lua, tableIndex());
 
         if ( lua_isboolean(_lua,-1) )
         {

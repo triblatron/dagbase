@@ -175,9 +175,40 @@ namespace dagbase
             {
                 case TYPE_UINT64:
                     _value = static_cast<std::uint64_t>(value.asDouble());
+
+                    break;
+                case TYPE_FLOAT:
+                    _value = (float)value.asDouble();
+
                     break;
                 default:
+                    _value = value.asDouble();
+
                     break;
+            }
+        }
+        else if (value.index() == Variant::TYPE_BOOL)
+        {
+            switch (type())
+            {
+                case TYPE_BOOL:
+                {
+                    _value = value.asBool();
+
+                    break;
+                }
+            }
+        }
+        else if (value.index() == Variant::TYPE_STRING)
+        {
+            switch (type())
+            {
+                case TYPE_STRING:
+                {
+                    _value = std::make_shared<std::string>(value.asString());
+
+                    break;
+                }
             }
         }
         else if (config.numChildren()>0)
@@ -232,6 +263,24 @@ namespace dagbase
     bool Value::operator<=(const Value &other) const
     {
         return _value <= other._value;
+    }
+
+    bool Value::operator!=(const Value &other) const
+    {
+        if (type() == other.type())
+        {
+            switch (type())
+            {
+                case TYPE_STRING:
+                    return *std::get<TYPE_STRING>(_value) != *std::get<TYPE_STRING>(other._value);
+                case TYPE_VECTOR:
+                    return *std::get<TYPE_VECTOR>(_value) != *std::get<TYPE_VECTOR>(other._value);
+                default:
+                    return _value != other._value;
+            }
+        }
+
+        return true;
     }
 
     Value Value::zigzagEncode() const
@@ -433,11 +482,54 @@ namespace dagbase
     std::ostream & Value::log(std::ostream &str) const
     {
         str << "valueType=\"" << typeString(type()) << '"' << ',';
+        // uint8/int8 need to be logged as integers to avoid unprintable characters which choke Lua.
         switch (type())
         {
+            case TYPE_UINT8:
+            {
+                str << "value=" << (int)std::get<std::uint8_t>(_value);
+
+                break;
+            }
+            case TYPE_INT8:
+            {
+                str << "value=" << (int)std::get<std::int8_t>(_value);
+
+                break;
+            }
+            case TYPE_UINT16:
+            {
+                str << "value=" << std::get<std::uint16_t>(_value);
+
+                break;
+            }
+            case TYPE_INT16:
+            {
+                str << "value=" << std::get<std::int16_t>(_value);
+
+                break;
+            }
+            case TYPE_UINT32:
+            {
+                str << "value=" << std::get<std::uint32_t>(_value);
+
+                break;
+            }
+            case TYPE_INT32:
+            {
+                str << "value=" << std::get<std::int32_t>(_value);
+
+                break;
+            }
+            case TYPE_UINT64:
+            {
+                str << "value=" << std::get<std::uint64_t>(_value);
+
+                break;
+            }
             case TYPE_INT64:
             {
-                str << std::get<std::int64_t>(_value);
+                str << "value=" << std::get<std::int64_t>(_value);
 
                 break;
             }
@@ -453,13 +545,28 @@ namespace dagbase
 
                 break;
             }
+            case TYPE_BOOL:
+            {
+                str << "value=" << std::boolalpha << std::get<bool>(_value);
+
+                break;
+            }
+            case TYPE_STRING:
+            {
+                str << "value=\"" << *std::get<std::shared_ptr<std::string>>(_value) << '"';
+
+                break;
+            }
             case TYPE_VECTOR:
             {
                 const auto & a = std::get<std::shared_ptr<std::vector<Value>>>(_value);
                 str << "value={";
                 for (std::size_t i = 0; i < a->size(); ++i)
                 {
+                    str << '{';
+                    str << "typeIndex=\"TYPE_VALUE\",";
                     (*a)[i].log(str);
+                    str << '}';
                     if (i<a->size()-1)
                         str << ',';
                 }
@@ -488,6 +595,54 @@ namespace dagbase
 
         switch (valueType)
         {
+            case TYPE_UINT8:
+            {
+                _value = (std::uint8_t)t.integerForNameOrDefault("value");
+
+                break;
+            }
+            case TYPE_INT8:
+            {
+                _value = (std::int8_t)t.integerForNameOrDefault("value");
+
+                break;
+            }
+            case TYPE_UINT16:
+            {
+                _value = (std::uint16_t)t.integerForNameOrDefault("value");
+
+                break;
+            }
+            case TYPE_INT16:
+            {
+                _value = (std::int16_t)t.integerForNameOrDefault("value");
+
+                break;
+            }
+            case TYPE_UINT32:
+            {
+                _value = (std::uint32_t)t.integerForNameOrDefault("value");
+
+                break;
+            }
+            case TYPE_INT32:
+            {
+                _value = (std::int32_t)t.integerForNameOrDefault("value");
+
+                break;
+            }
+            case TYPE_UINT64:
+            {
+                _value = (std::uint64_t)t.integerForNameOrDefault("value");
+
+                break;
+            }
+            case TYPE_INT64:
+            {
+                _value = t.integerForNameOrDefault("value");
+
+                break;
+            }
             case TYPE_FLOAT:
             {
                 _value = float(t.numberForNameOrDefault("value"));
@@ -497,6 +652,19 @@ namespace dagbase
             case TYPE_DOUBLE:
             {
                 _value = t.numberForNameOrDefault("value");
+
+                break;
+            }
+            case TYPE_BOOL:
+            {
+                _value = t.booleanForNameOrDefault("value");
+
+                break;
+            }
+            case TYPE_STRING:
+            {
+                _value = std::make_shared<std::string>(t.stringForNameOrDefault("value"));
+
                 break;
             }
             case TYPE_ENUM:
@@ -938,7 +1106,7 @@ namespace dagbase
                 str << std::get<double>(value.value());
                 break;
             case Value::TYPE_STRING:
-                str << std::get<std::shared_ptr<std::string>>(value.value());
+                str << *std::get<std::shared_ptr<std::string>>(value.value());
                 break;
             case Value::TYPE_BOOL:
                 str << std::get<bool>(value.value());

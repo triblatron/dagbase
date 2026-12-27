@@ -277,7 +277,13 @@ namespace dagbase
             {
                 if (index() != TYPE_FUNCTION)
                 {
-                    return _value != other._value;
+                    switch (index())
+                    {
+                        case TYPE_VALUE:
+                            return as<Value>() != other.as<Value>();
+                        default:
+                            return _value != other._value;
+                    }
                 }
                 return !std::get<TYPE_FUNCTION>(_value.value())->equals(*std::get<TYPE_FUNCTION>(other._value.value()));
             }

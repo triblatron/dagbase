@@ -262,8 +262,9 @@ namespace dagbase
             assert( _lua != nullptr );
         }
     private:
+        int tableIndex() const;
         lua_State * _lua{nullptr};
-        int _existingIndex{-2};
+        int _existingIndex{-1};
         bool _cleanup{true};
         Table() = default;
     };

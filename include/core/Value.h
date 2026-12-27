@@ -264,10 +264,7 @@ namespace dagbase
             return _value == other._value;
         }
 
-        bool operator!=(const Value& other) const
-        {
-            return _value != other._value;
-        }
+        bool operator!=(const Value& other) const;
 
         Value zigzagEncode() const;
 
