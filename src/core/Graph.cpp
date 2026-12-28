@@ -16,11 +16,14 @@
 #include <queue>
 #include <algorithm>
 #include <set>
+#include <iostream>
 
 namespace dagbase
 {
 	Graph::~Graph()
 	{
+	    std::cerr << "Graph::~Graph():" << this << '\n';
+
 		for (auto const & it : _nodes)
 		{
 			delete it.second;
@@ -34,10 +37,11 @@ namespace dagbase
 			delete it.second;
 		}
 
-        for (auto child : _children)
-        {
-            delete child;
-        }
+        // for (auto child : _children)
+        // {
+        //     std::cerr << "Graph::~Graph():About to delete child " << child << '\n';
+        //     delete child;
+        // }
 	}
 
 	void Graph::addNode(dagbase::Node* node)
@@ -1467,7 +1471,7 @@ namespace dagbase
                 copy = static_cast<Graph*>(facility.getClone(graphId));
             }
 
-            if (copy != nullptr)
+            if (copy != nullptr && std::find(_children.begin(), _children.end(), copy) == _children.end())
             {
                 addChild(copy);
             }
