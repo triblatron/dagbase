@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <string>
 #include <iosfwd>
+#include <vector>
 
 namespace dagbase
 {
@@ -32,13 +33,15 @@ namespace dagbase
 //! This ensures type safety because IDs will have different types.
 //! They therefore cannot be mixed.
 #define INF_ID_DECLARE(Ident, Tag) \
-    using Ident = Name<Tag>;
+    using Ident = Name<Tag>;\
 
     INF_ID_DECLARE(NodeID, Node)
     INF_ID_DECLARE(PortID, Port)
     INF_ID_DECLARE(TemplateID, Template)
     INF_ID_DECLARE(SignalPathID, SignalPath)
     INF_ID_DECLARE(ValueID, Value)
+
+    using NodeIDArray = std::vector<NodeID>;
 
     void DAGBASE_API toLog(std::ostream& str, const NodeID& value);
     void DAGBASE_API toLog(std::ostream& str, const PortID& value);
