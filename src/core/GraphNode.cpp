@@ -73,6 +73,10 @@ namespace dagbase
         std::cerr << "GraphNode::~GraphNode():" << this << '\n';
         // Do not delete our shared Ports.
         deleteDynamicPorts();
+        if (_graph && _graph->parent())
+        {
+            _graph->parent()->removeChild(_graph);
+        }
         delete _graph;
     }
 
