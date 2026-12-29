@@ -70,7 +70,6 @@ namespace dagbase
 
     GraphNode::~GraphNode()
     {
-        std::cerr << "GraphNode::~GraphNode():" << this << '\n';
         // Do not delete our shared Ports.
         deleteDynamicPorts();
         // This is necessary to prevent use-after-free barfage when we delete a GraphNode.

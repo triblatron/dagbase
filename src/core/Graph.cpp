@@ -22,8 +22,6 @@ namespace dagbase
 {
 	Graph::~Graph()
 	{
-	    std::cerr << "Graph::~Graph():" << this << '\n';
-
 		for (auto const & it : _nodes)
 		{
 			delete it.second;
