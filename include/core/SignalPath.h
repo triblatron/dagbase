@@ -45,7 +45,7 @@ namespace dagbase
 
         SignalPath(Graph* parent, PortID from, PortID to);
 
-        SignalPath(SignalPathID id, Port* source, Port* dest);
+        SignalPath(SignalPathID id, Graph *parent, Port* source, Port* dest);
 
         SignalPath(Graph* parent, dagbase::InputStream& str, NodeLibrary& nodeLib, dagbase::Lua& lua);
 
@@ -123,6 +123,22 @@ namespace dagbase
             return nullptr;
         }
 
+        Node* sourceSharedNode()
+        {
+            if (_source)
+            {
+                return _source->sharedParent();
+            }
+        }
+
+        const Node* sourceSharedNode() const
+        {
+            if (_source)
+            {
+                return _source->sharedParent();
+            }
+        }
+
         std::size_t destIndex() const;
 
         [[nodiscard]]Node* destNode()
@@ -140,6 +156,26 @@ namespace dagbase
             if (_dest!=nullptr)
             {
                 return _dest->parent();
+            }
+
+            return nullptr;
+        }
+
+        [[nodiscard]]Node* destSharedNode()
+        {
+            if (_dest!=nullptr)
+            {
+                return _dest->sharedParent();
+            }
+
+            return nullptr;
+        }
+
+        [[nodiscard]]const Node* destSharedNode() const
+        {
+            if (_dest!=nullptr)
+            {
+                return _dest->sharedParent();
             }
 
             return nullptr;

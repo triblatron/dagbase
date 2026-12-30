@@ -446,6 +446,13 @@ namespace dagbase
             {
                 _nodes.erase(it);
             }
+            if (auto graphNode = dynamic_cast<dagbase::GraphNode*>(node); graphNode)
+            {
+                if (auto it=std::find(_children.begin(), _children.end(), graphNode->graph()); it!=_children.end())
+                {
+                    _children.a.erase(it);
+                }
+            }
             if (auto it=_nodeLookupByName.find(node->name()); it!=_nodeLookupByName.end())
             {
                 _nodeLookupByName.erase(it);
@@ -878,7 +885,7 @@ namespace dagbase
 	        PortID dest{PortID::INVALID_ID};
 	        str.readField(&fieldName);
 	        dest.readFromStream(str);
-	        auto p = new SignalPath(id, port(source), port(dest));
+	        auto p = new SignalPath(id, this, port(source), port(dest));
 	        addSignalPath(p);
 	        str.readFooter();
 	    }

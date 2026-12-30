@@ -123,8 +123,9 @@ namespace dagbase
         _dest = parent->port(to);
     }
 
-    dagbase::SignalPath::SignalPath(SignalPathID id, Port* source, Port* dest)
+    dagbase::SignalPath::SignalPath(SignalPathID id, Graph *parent, Port* source, Port* dest)
     :
+        _parent(parent),
         _id(id),
         _source(source),
         _dest(dest)

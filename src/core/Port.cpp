@@ -101,6 +101,10 @@ namespace dagbase
         {
             parent()->parent()->findBySource(id(), &result);
         }
+        if (result.empty() && sharedParent() && sharedParent()->parent())
+        {
+            sharedParent()->parent()->findBySource(id(), &result);
+        }
         std::vector<SignalPath*> outgoingConnections(result.begin(), result.end());
         for (auto signalPath: outgoingConnections)
         {
@@ -113,15 +117,12 @@ namespace dagbase
                 // Connect the output port to the new input port
                 // Disconnect the old input port
                 newDest->addDynamicPort(newInput, MetaPort::FLAGS_OWN_BIT);
-
                 newInput->addIncomingConnection(this, newDest->parent(), keyGen);
                 // Create a new output from this, without deep copying inputs and outputs.
                 Port *newOutput = this->clone(facility, CopyOp{dagbase::CopyOp::GENERATE_UNIQUE_ID_BIT}, &keyGen);
                 newDest->addDynamicPort(newOutput, MetaPort::FLAGS_OWN_BIT);
                 newOutput->addOutgoingConnection(oldInput, signalPath->parent(), keyGen);
-
                 oldInput->replaceIncomingConnection(this, newOutput);
-                // signalPath->parent()->reinsertSignalPath(signalPath, signalPath->source(), newInput);
             }
         }
     }
@@ -135,6 +136,10 @@ namespace dagbase
         if (parent() && parent()->parent())
         {
             parent()->parent()->findByDest(id(), &result);
+        }
+        if (result.empty() && sharedParent() && sharedParent()->parent())
+        {
+            sharedParent()->parent()->findByDest(id(), &result);
         }
         std::vector<SignalPath*> oldIncomingSignalPaths(result.begin(), result.end());
         for (auto signalPath: oldIncomingSignalPaths)
@@ -150,7 +155,6 @@ namespace dagbase
                 newSource->addDynamicPort(newInput, MetaPort::FLAGS_OWN_BIT);
                 newInput->addIncomingConnection(oldOutput, signalPath->parent(), keyGen);
                 oldOutput->replaceOutgoingConnection(this, newInput);
-                // signalPath->parent()->reinsertSignalPath(signalPath, newOutput, signalPath->dest());
             }
         }
     }
