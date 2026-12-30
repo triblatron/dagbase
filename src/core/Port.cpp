@@ -105,8 +105,7 @@ namespace dagbase
         {
             sharedParent()->parent()->findBySource(id(), &result);
         }
-        std::vector<SignalPath*> outgoingConnections(result.begin(), result.end());
-        for (auto signalPath: outgoingConnections)
+        for (const auto signalPath: result)
         {
             assert(signalPath->isRemoved());
             auto oldInput = signalPath->dest();
@@ -141,8 +140,7 @@ namespace dagbase
         {
             sharedParent()->parent()->findByDest(id(), &result);
         }
-        std::vector<SignalPath*> oldIncomingSignalPaths(result.begin(), result.end());
-        for (auto signalPath: oldIncomingSignalPaths)
+        for (const auto signalPath: result)
         {
             assert(signalPath->isRemoved());
             auto oldOutput = signalPath->source();
